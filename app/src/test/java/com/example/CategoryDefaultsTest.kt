@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.domain.DealCalculator
 import com.example.model.BeverageCategory
 import com.example.model.CommonPresets
 import com.example.model.VolumeUnit
@@ -25,6 +26,21 @@ class CategoryDefaultsTest {
                 "Expected all commonSizes for $category to reference $category",
                 defaults.commonSizes.all { it.suggestedCategory == category }
             )
+
+            VolumeUnit.entries.forEach { unit ->
+                val sizesForUnit = CommonPresets.commonSizesFor(category, unit)
+                assertTrue("Expected non-empty sizes for $category in $unit", sizesForUnit.isNotEmpty())
+                sizesForUnit.forEach { preset ->
+                    assertEquals("Preset unit mismatch for $category/$unit", unit, preset.unit)
+                    assertEquals("Preset category mismatch for $category/$unit", category, preset.suggestedCategory)
+                    assertEquals(
+                        "Preset ${preset.label} should round-trip through formatNumber",
+                        preset.value,
+                        DealCalculator.formatNumber(preset.value, 2).toDouble(),
+                        0.0001
+                    )
+                }
+            }
         }
     }
 

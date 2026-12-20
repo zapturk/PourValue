@@ -177,12 +177,7 @@ class PourValueViewModel(application: Application) : AndroidViewModel(applicatio
         val defaults = CommonPresets.defaultsFor(category)
         val defaultUnit = preset?.unit ?: prefs.defaultVolumeUnit
         val defaultVolume = preset?.let { DealCalculator.formatNumber(it.value, 2) }
-            ?: when (defaultUnit) {
-                defaults.defaultUnit -> DealCalculator.formatNumber(defaults.defaultVolume, 2)
-                VolumeUnit.FL_OZ -> "12"
-                VolumeUnit.ML -> "355"
-                VolumeUnit.L -> "0.75"
-            }
+            ?: DealCalculator.formatNumber(defaults.commonSizesFor(defaultUnit).first().value, 2)
         editorFlow.value = DealEditorState(
             isOpen = true,
             editingDealId = null,

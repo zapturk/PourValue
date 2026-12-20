@@ -122,8 +122,14 @@ data class CategoryDefaults(
     val defaultPackCount: Int,
     val defaultVolume: Double,
     val packCounts: List<Int>,
+    val commonSizesByUnit: Map<VolumeUnit, List<VolumePreset>>
+) {
     val commonSizes: List<VolumePreset>
-)
+        get() = commonSizesByUnit.getValue(defaultUnit)
+
+    fun commonSizesFor(unit: VolumeUnit): List<VolumePreset> =
+        commonSizesByUnit.getValue(unit)
+}
 
 object CommonPresets {
     val packCounts: List<Int> = listOf(1, 4, 6, 8, 12, 15, 18, 24, 30)
@@ -144,13 +150,32 @@ object CommonPresets {
             defaultPackCount = 6,
             defaultVolume = 12.0,
             packCounts = listOf(1, 4, 6, 12, 15, 18, 24, 30),
-            commonSizes = listOf(
-                VolumePreset("12 fl oz", 12.0, VolumeUnit.FL_OZ, BeverageCategory.BEER),
-                VolumePreset("16 fl oz", 16.0, VolumeUnit.FL_OZ, BeverageCategory.BEER),
-                VolumePreset("19.2 fl oz", 19.2, VolumeUnit.FL_OZ, BeverageCategory.BEER),
-                VolumePreset("24 fl oz", 24.0, VolumeUnit.FL_OZ, BeverageCategory.BEER),
-                VolumePreset("330 mL", 330.0, VolumeUnit.ML, BeverageCategory.BEER),
-                VolumePreset("500 mL", 500.0, VolumeUnit.ML, BeverageCategory.BEER)
+            commonSizesByUnit = mapOf(
+                VolumeUnit.FL_OZ to listOf(
+                    VolumePreset("12 fl oz", 12.0, VolumeUnit.FL_OZ, BeverageCategory.BEER),
+                    VolumePreset("16 fl oz", 16.0, VolumeUnit.FL_OZ, BeverageCategory.BEER),
+                    VolumePreset("19.2 fl oz", 19.2, VolumeUnit.FL_OZ, BeverageCategory.BEER),
+                    VolumePreset("22 fl oz", 22.0, VolumeUnit.FL_OZ, BeverageCategory.BEER),
+                    VolumePreset("24 fl oz", 24.0, VolumeUnit.FL_OZ, BeverageCategory.BEER),
+                    VolumePreset("40 fl oz", 40.0, VolumeUnit.FL_OZ, BeverageCategory.BEER)
+                ),
+                VolumeUnit.ML to listOf(
+                    VolumePreset("330 mL", 330.0, VolumeUnit.ML, BeverageCategory.BEER),
+                    VolumePreset("355 mL", 355.0, VolumeUnit.ML, BeverageCategory.BEER),
+                    VolumePreset("440 mL", 440.0, VolumeUnit.ML, BeverageCategory.BEER),
+                    VolumePreset("473 mL", 473.0, VolumeUnit.ML, BeverageCategory.BEER),
+                    VolumePreset("500 mL", 500.0, VolumeUnit.ML, BeverageCategory.BEER),
+                    VolumePreset("650 mL", 650.0, VolumeUnit.ML, BeverageCategory.BEER),
+                    VolumePreset("750 mL", 750.0, VolumeUnit.ML, BeverageCategory.BEER)
+                ),
+                VolumeUnit.L to listOf(
+                    VolumePreset("0.33 L", 0.33, VolumeUnit.L, BeverageCategory.BEER),
+                    VolumePreset("0.5 L", 0.5, VolumeUnit.L, BeverageCategory.BEER),
+                    VolumePreset("0.75 L", 0.75, VolumeUnit.L, BeverageCategory.BEER),
+                    VolumePreset("1 L", 1.0, VolumeUnit.L, BeverageCategory.BEER),
+                    VolumePreset("1.89 L", 1.89, VolumeUnit.L, BeverageCategory.BEER),
+                    VolumePreset("2 L", 2.0, VolumeUnit.L, BeverageCategory.BEER)
+                )
             )
         ),
         BeverageCategory.SELTZER to CategoryDefaults(
@@ -158,12 +183,28 @@ object CommonPresets {
             defaultPackCount = 12,
             defaultVolume = 12.0,
             packCounts = listOf(1, 4, 6, 8, 12, 24),
-            commonSizes = listOf(
-                VolumePreset("12 fl oz", 12.0, VolumeUnit.FL_OZ, BeverageCategory.SELTZER),
-                VolumePreset("16 fl oz", 16.0, VolumeUnit.FL_OZ, BeverageCategory.SELTZER),
-                VolumePreset("19.2 fl oz", 19.2, VolumeUnit.FL_OZ, BeverageCategory.SELTZER),
-                VolumePreset("355 mL", 355.0, VolumeUnit.ML, BeverageCategory.SELTZER),
-                VolumePreset("250 mL", 250.0, VolumeUnit.ML, BeverageCategory.SELTZER)
+            commonSizesByUnit = mapOf(
+                VolumeUnit.FL_OZ to listOf(
+                    VolumePreset("12 fl oz", 12.0, VolumeUnit.FL_OZ, BeverageCategory.SELTZER),
+                    VolumePreset("16 fl oz", 16.0, VolumeUnit.FL_OZ, BeverageCategory.SELTZER),
+                    VolumePreset("19.2 fl oz", 19.2, VolumeUnit.FL_OZ, BeverageCategory.SELTZER),
+                    VolumePreset("24 fl oz", 24.0, VolumeUnit.FL_OZ, BeverageCategory.SELTZER),
+                    VolumePreset("8.4 fl oz", 8.4, VolumeUnit.FL_OZ, BeverageCategory.SELTZER)
+                ),
+                VolumeUnit.ML to listOf(
+                    VolumePreset("355 mL", 355.0, VolumeUnit.ML, BeverageCategory.SELTZER),
+                    VolumePreset("250 mL", 250.0, VolumeUnit.ML, BeverageCategory.SELTZER),
+                    VolumePreset("330 mL", 330.0, VolumeUnit.ML, BeverageCategory.SELTZER),
+                    VolumePreset("473 mL", 473.0, VolumeUnit.ML, BeverageCategory.SELTZER),
+                    VolumePreset("500 mL", 500.0, VolumeUnit.ML, BeverageCategory.SELTZER),
+                    VolumePreset("710 mL", 710.0, VolumeUnit.ML, BeverageCategory.SELTZER)
+                ),
+                VolumeUnit.L to listOf(
+                    VolumePreset("0.5 L", 0.5, VolumeUnit.L, BeverageCategory.SELTZER),
+                    VolumePreset("0.75 L", 0.75, VolumeUnit.L, BeverageCategory.SELTZER),
+                    VolumePreset("1 L", 1.0, VolumeUnit.L, BeverageCategory.SELTZER),
+                    VolumePreset("1.5 L", 1.5, VolumeUnit.L, BeverageCategory.SELTZER)
+                )
             )
         ),
         BeverageCategory.WINE to CategoryDefaults(
@@ -171,14 +212,30 @@ object CommonPresets {
             defaultPackCount = 1,
             defaultVolume = 750.0,
             packCounts = listOf(1, 2, 3, 4, 6, 12),
-            commonSizes = listOf(
-                VolumePreset("750 mL", 750.0, VolumeUnit.ML, BeverageCategory.WINE),
-                VolumePreset("1.5 L", 1.5, VolumeUnit.L, BeverageCategory.WINE),
-                VolumePreset("3 L", 3.0, VolumeUnit.L, BeverageCategory.WINE),
-                VolumePreset("5 L", 5.0, VolumeUnit.L, BeverageCategory.WINE),
-                VolumePreset("375 mL", 375.0, VolumeUnit.ML, BeverageCategory.WINE),
-                VolumePreset("250 mL", 250.0, VolumeUnit.ML, BeverageCategory.WINE),
-                VolumePreset("187 mL", 187.0, VolumeUnit.ML, BeverageCategory.WINE)
+            commonSizesByUnit = mapOf(
+                VolumeUnit.ML to listOf(
+                    VolumePreset("750 mL", 750.0, VolumeUnit.ML, BeverageCategory.WINE),
+                    VolumePreset("375 mL", 375.0, VolumeUnit.ML, BeverageCategory.WINE),
+                    VolumePreset("250 mL", 250.0, VolumeUnit.ML, BeverageCategory.WINE),
+                    VolumePreset("187 mL", 187.0, VolumeUnit.ML, BeverageCategory.WINE),
+                    VolumePreset("500 mL", 500.0, VolumeUnit.ML, BeverageCategory.WINE),
+                    VolumePreset("1500 mL", 1500.0, VolumeUnit.ML, BeverageCategory.WINE)
+                ),
+                VolumeUnit.L to listOf(
+                    VolumePreset("1.5 L", 1.5, VolumeUnit.L, BeverageCategory.WINE),
+                    VolumePreset("3 L", 3.0, VolumeUnit.L, BeverageCategory.WINE),
+                    VolumePreset("5 L", 5.0, VolumeUnit.L, BeverageCategory.WINE),
+                    VolumePreset("0.75 L", 0.75, VolumeUnit.L, BeverageCategory.WINE),
+                    VolumePreset("1 L", 1.0, VolumeUnit.L, BeverageCategory.WINE)
+                ),
+                VolumeUnit.FL_OZ to listOf(
+                    VolumePreset("25.4 fl oz", 25.4, VolumeUnit.FL_OZ, BeverageCategory.WINE),
+                    VolumePreset("12.7 fl oz", 12.7, VolumeUnit.FL_OZ, BeverageCategory.WINE),
+                    VolumePreset("8.4 fl oz", 8.4, VolumeUnit.FL_OZ, BeverageCategory.WINE),
+                    VolumePreset("6.3 fl oz", 6.3, VolumeUnit.FL_OZ, BeverageCategory.WINE),
+                    VolumePreset("12 fl oz", 12.0, VolumeUnit.FL_OZ, BeverageCategory.WINE),
+                    VolumePreset("50.7 fl oz", 50.7, VolumeUnit.FL_OZ, BeverageCategory.WINE)
+                )
             )
         ),
         BeverageCategory.SPIRITS to CategoryDefaults(
@@ -186,13 +243,29 @@ object CommonPresets {
             defaultPackCount = 1,
             defaultVolume = 750.0,
             packCounts = listOf(1, 2, 4, 6, 10, 12),
-            commonSizes = listOf(
-                VolumePreset("750 mL", 750.0, VolumeUnit.ML, BeverageCategory.SPIRITS),
-                VolumePreset("1 L", 1.0, VolumeUnit.L, BeverageCategory.SPIRITS),
-                VolumePreset("1.75 L", 1.75, VolumeUnit.L, BeverageCategory.SPIRITS),
-                VolumePreset("375 mL", 375.0, VolumeUnit.ML, BeverageCategory.SPIRITS),
-                VolumePreset("200 mL", 200.0, VolumeUnit.ML, BeverageCategory.SPIRITS),
-                VolumePreset("50 mL", 50.0, VolumeUnit.ML, BeverageCategory.SPIRITS)
+            commonSizesByUnit = mapOf(
+                VolumeUnit.ML to listOf(
+                    VolumePreset("750 mL", 750.0, VolumeUnit.ML, BeverageCategory.SPIRITS),
+                    VolumePreset("375 mL", 375.0, VolumeUnit.ML, BeverageCategory.SPIRITS),
+                    VolumePreset("200 mL", 200.0, VolumeUnit.ML, BeverageCategory.SPIRITS),
+                    VolumePreset("50 mL", 50.0, VolumeUnit.ML, BeverageCategory.SPIRITS),
+                    VolumePreset("100 mL", 100.0, VolumeUnit.ML, BeverageCategory.SPIRITS),
+                    VolumePreset("1000 mL", 1000.0, VolumeUnit.ML, BeverageCategory.SPIRITS)
+                ),
+                VolumeUnit.L to listOf(
+                    VolumePreset("1.75 L", 1.75, VolumeUnit.L, BeverageCategory.SPIRITS),
+                    VolumePreset("1 L", 1.0, VolumeUnit.L, BeverageCategory.SPIRITS),
+                    VolumePreset("0.75 L", 0.75, VolumeUnit.L, BeverageCategory.SPIRITS),
+                    VolumePreset("0.5 L", 0.5, VolumeUnit.L, BeverageCategory.SPIRITS)
+                ),
+                VolumeUnit.FL_OZ to listOf(
+                    VolumePreset("25.4 fl oz", 25.4, VolumeUnit.FL_OZ, BeverageCategory.SPIRITS),
+                    VolumePreset("59.2 fl oz", 59.2, VolumeUnit.FL_OZ, BeverageCategory.SPIRITS),
+                    VolumePreset("33.8 fl oz", 33.8, VolumeUnit.FL_OZ, BeverageCategory.SPIRITS),
+                    VolumePreset("12.7 fl oz", 12.7, VolumeUnit.FL_OZ, BeverageCategory.SPIRITS),
+                    VolumePreset("6.8 fl oz", 6.8, VolumeUnit.FL_OZ, BeverageCategory.SPIRITS),
+                    VolumePreset("1.7 fl oz", 1.7, VolumeUnit.FL_OZ, BeverageCategory.SPIRITS)
+                )
             )
         ),
         BeverageCategory.OTHER to CategoryDefaults(
@@ -200,19 +273,38 @@ object CommonPresets {
             defaultPackCount = 1,
             defaultVolume = 12.0,
             packCounts = listOf(1, 4, 6, 8, 12, 24),
-            commonSizes = listOf(
-                VolumePreset("12 fl oz", 12.0, VolumeUnit.FL_OZ, BeverageCategory.OTHER),
-                VolumePreset("16 fl oz", 16.0, VolumeUnit.FL_OZ, BeverageCategory.OTHER),
-                VolumePreset("19.2 fl oz", 19.2, VolumeUnit.FL_OZ, BeverageCategory.OTHER),
-                VolumePreset("355 mL", 355.0, VolumeUnit.ML, BeverageCategory.OTHER),
-                VolumePreset("500 mL", 500.0, VolumeUnit.ML, BeverageCategory.OTHER),
-                VolumePreset("750 mL", 750.0, VolumeUnit.ML, BeverageCategory.OTHER),
-                VolumePreset("1 L", 1.0, VolumeUnit.L, BeverageCategory.OTHER),
-                VolumePreset("1.75 L", 1.75, VolumeUnit.L, BeverageCategory.OTHER)
+            commonSizesByUnit = mapOf(
+                VolumeUnit.FL_OZ to listOf(
+                    VolumePreset("12 fl oz", 12.0, VolumeUnit.FL_OZ, BeverageCategory.OTHER),
+                    VolumePreset("16 fl oz", 16.0, VolumeUnit.FL_OZ, BeverageCategory.OTHER),
+                    VolumePreset("19.2 fl oz", 19.2, VolumeUnit.FL_OZ, BeverageCategory.OTHER),
+                    VolumePreset("24 fl oz", 24.0, VolumeUnit.FL_OZ, BeverageCategory.OTHER),
+                    VolumePreset("8.4 fl oz", 8.4, VolumeUnit.FL_OZ, BeverageCategory.OTHER),
+                    VolumePreset("25.4 fl oz", 25.4, VolumeUnit.FL_OZ, BeverageCategory.OTHER)
+                ),
+                VolumeUnit.ML to listOf(
+                    VolumePreset("355 mL", 355.0, VolumeUnit.ML, BeverageCategory.OTHER),
+                    VolumePreset("330 mL", 330.0, VolumeUnit.ML, BeverageCategory.OTHER),
+                    VolumePreset("500 mL", 500.0, VolumeUnit.ML, BeverageCategory.OTHER),
+                    VolumePreset("750 mL", 750.0, VolumeUnit.ML, BeverageCategory.OTHER),
+                    VolumePreset("250 mL", 250.0, VolumeUnit.ML, BeverageCategory.OTHER),
+                    VolumePreset("1000 mL", 1000.0, VolumeUnit.ML, BeverageCategory.OTHER)
+                ),
+                VolumeUnit.L to listOf(
+                    VolumePreset("1 L", 1.0, VolumeUnit.L, BeverageCategory.OTHER),
+                    VolumePreset("0.75 L", 0.75, VolumeUnit.L, BeverageCategory.OTHER),
+                    VolumePreset("1.5 L", 1.5, VolumeUnit.L, BeverageCategory.OTHER),
+                    VolumePreset("1.75 L", 1.75, VolumeUnit.L, BeverageCategory.OTHER),
+                    VolumePreset("2 L", 2.0, VolumeUnit.L, BeverageCategory.OTHER),
+                    VolumePreset("3 L", 3.0, VolumeUnit.L, BeverageCategory.OTHER)
+                )
             )
         )
     )
 
     fun defaultsFor(category: BeverageCategory): CategoryDefaults =
         categoryDefaults.getValue(category)
+
+    fun commonSizesFor(category: BeverageCategory, unit: VolumeUnit): List<VolumePreset> =
+        defaultsFor(category).commonSizesFor(unit)
 }
