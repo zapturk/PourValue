@@ -20,8 +20,10 @@ class CategoryDefaultsTest {
             assertTrue("Expected non-empty packCounts for $category", defaults.packCounts.isNotEmpty())
             assertTrue("Expected defaultPackCount in packCounts for $category", defaults.defaultPackCount in defaults.packCounts)
             assertTrue("Expected non-empty commonSizes for $category", defaults.commonSizes.isNotEmpty())
-            assertEquals(defaults.defaultUnit, defaults.commonSizes.first().unit)
-            assertEquals(defaults.defaultVolume, defaults.commonSizes.first().value, 0.0001)
+            assertTrue(
+                "Expected defaultVolume (${defaults.defaultVolume} ${defaults.defaultUnit}) in commonSizes for $category",
+                defaults.commonSizes.any { it.unit == defaults.defaultUnit && it.value == defaults.defaultVolume }
+            )
             assertTrue(
                 "Expected all commonSizes for $category to reference $category",
                 defaults.commonSizes.all { it.suggestedCategory == category }
@@ -30,6 +32,10 @@ class CategoryDefaultsTest {
             VolumeUnit.entries.forEach { unit ->
                 val sizesForUnit = CommonPresets.commonSizesFor(category, unit)
                 assertTrue("Expected non-empty sizes for $category in $unit", sizesForUnit.isNotEmpty())
+                assertTrue(
+                    "Expected sizes for $category in $unit to be sorted smallest to largest",
+                    sizesForUnit.zipWithNext().all { (a, b) -> a.value < b.value }
+                )
                 sizesForUnit.forEach { preset ->
                     assertEquals("Preset unit mismatch for $category/$unit", unit, preset.unit)
                     assertEquals("Preset category mismatch for $category/$unit", category, preset.suggestedCategory)
