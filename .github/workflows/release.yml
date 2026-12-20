@@ -84,7 +84,7 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew :shared:testAndroidHostTest :app:testDebugUnitTest
 
       - name: Decode release keystore
         env:
