@@ -24,7 +24,7 @@ on:
         type: boolean
         default: false
       tag_name:
-        description: 'Tag name when publishing a release manually (e.g. v1.0.0)'
+        description: 'Tag name when publishing from a branch (optional if running from a tag)'
         type: string
         required: false
 
@@ -48,9 +48,15 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           CREATE_RELEASE: ${{ inputs.create_release }}
           TAG_NAME: ${{ inputs.tag_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "$CREATE_RELEASE" = "true" ] && [ -z "$TAG_NAME" ]; then
-            echo "::error::tag_name is required when create_release is true."
+          EFFECTIVE_TAG="$TAG_NAME"
+          if [ -z "$EFFECTIVE_TAG" ] && [ "$REF_TYPE" = "tag" ]; then
+            EFFECTIVE_TAG="$REF_NAME"
+          fi
+          if [ "$CREATE_RELEASE" = "true" ] && [ -z "$EFFECTIVE_TAG" ]; then
+            echo "::error::tag_name is required when create_release is true on a branch (or select a tag in 'Use workflow from')."
             exit 1
           fi
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
@@ -101,22 +107,28 @@ jobs:
         id: prepare
         env:
           EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           RUN_NUMBER: ${{ github.run_number }}
           CREATE_RELEASE: ${{ inputs.create_release }}
           TAG_NAME: ${{ inputs.tag_name }}
         run: |
+          EFFECTIVE_TAG="$TAG_NAME"
+          if [ -z "$EFFECTIVE_TAG" ] && [ "$REF_TYPE" = "tag" ]; then
+            EFFECTIVE_TAG="$REF_NAME"
+          fi
+
           if [ "$EVENT_NAME" = "push" ]; then
             RELEASE_TAG="$REF_NAME"
             VERSION_LABEL="$REF_NAME"
             SHOULD_RELEASE="true"
           elif [ "$CREATE_RELEASE" = "true" ]; then
-            RELEASE_TAG="$TAG_NAME"
-            VERSION_LABEL="$TAG_NAME"
+            RELEASE_TAG="$EFFECTIVE_TAG"
+            VERSION_LABEL="$EFFECTIVE_TAG"
             SHOULD_RELEASE="true"
           else
             RELEASE_TAG=""
-            VERSION_LABEL="manual-${RUN_NUMBER}"
+            VERSION_LABEL="${EFFECTIVE_TAG:-manual-${RUN_NUMBER}}"
             SHOULD_RELEASE="false"
           fi
 
