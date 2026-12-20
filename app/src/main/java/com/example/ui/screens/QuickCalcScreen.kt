@@ -73,6 +73,8 @@ fun QuickCalcScreen(
     val state = uiState.quickCalcState
     val analysis = uiState.quickCalcAnalysis
     val prefs = uiState.preferences
+    val categoryDefaults = CommonPresets.defaultsFor(state.category)
+    val commonSizes = categoryDefaults.commonSizesFor(state.volumeUnit)
 
     Box(
         modifier = modifier
@@ -258,7 +260,7 @@ fun QuickCalcScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CommonPresets.packCounts.forEach { count ->
+                        categoryDefaults.packCounts.forEach { count ->
                             FilterChip(
                                 selected = state.countInput == count.toString(),
                                 onClick = { onCountChange(count.toString()) },
@@ -274,7 +276,7 @@ fun QuickCalcScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CommonPresets.containerVolumes.forEach { preset ->
+                        commonSizes.forEach { preset ->
                             val isSelected = state.volumeUnit == preset.unit &&
                                 state.volumeInput.toDoubleOrNull() == preset.value
                             FilterChip(

@@ -7,6 +7,7 @@ import com.example.data.UserPreferences
 import com.example.data.UserPreferencesRepository
 import com.example.domain.DealCalculator
 import com.example.model.BeverageCategory
+import com.example.model.CommonPresets
 import com.example.model.ComparisonSummary
 import com.example.model.CurrencyOption
 import com.example.model.DealAnalysis
@@ -39,6 +40,22 @@ data class DealEditorState(
     val volumeError: Boolean = false,
     val priceError: Boolean = false
 ) {
+    fun withCategorySelected(newCategory: BeverageCategory): DealEditorState {
+        if (category == newCategory) return this
+        if (editingDealId != null) {
+            return copy(category = newCategory)
+        }
+        val defaults = CommonPresets.defaultsFor(newCategory)
+        return copy(
+            category = newCategory,
+            volumeUnit = defaults.defaultUnit,
+            countInput = defaults.defaultPackCount.toString(),
+            volumeInput = DealCalculator.formatNumber(defaults.defaultVolume, 2),
+            countError = false,
+            volumeError = false
+        )
+    }
+
     fun buildDraftDeal(): DrinkDeal? {
         val abv = abvInput.toDoubleOrNull() ?: return null
         val count = countInput.toIntOrNull() ?: return null
@@ -67,6 +84,17 @@ data class QuickCalcState(
     val priceInput: String = "",
     val category: BeverageCategory = BeverageCategory.BEER
 ) {
+    fun withCategorySelected(newCategory: BeverageCategory): QuickCalcState {
+        if (category == newCategory) return this
+        val defaults = CommonPresets.defaultsFor(newCategory)
+        return copy(
+            category = newCategory,
+            volumeUnit = defaults.defaultUnit,
+            countInput = defaults.defaultPackCount.toString(),
+            volumeInput = DealCalculator.formatNumber(defaults.defaultVolume, 2)
+        )
+    }
+
     fun buildDraftDeal(): DrinkDeal? {
         val abv = abvInput.toDoubleOrNull() ?: return null
         val count = countInput.toIntOrNull() ?: return null
@@ -145,27 +173,26 @@ class PourValueViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun openAddDealSheet(preset: VolumePreset? = null) {
         val prefs = uiState.value.preferences
+        val category = preset?.suggestedCategory ?: BeverageCategory.BEER
+        val defaults = CommonPresets.defaultsFor(category)
         val defaultUnit = preset?.unit ?: prefs.defaultVolumeUnit
         val defaultVolume = preset?.let { DealCalculator.formatNumber(it.value, 2) }
             ?: when (defaultUnit) {
+                defaults.defaultUnit -> DealCalculator.formatNumber(defaults.defaultVolume, 2)
                 VolumeUnit.FL_OZ -> "12"
                 VolumeUnit.ML -> "355"
                 VolumeUnit.L -> "0.75"
             }
-        val defaultCount = when {
-            preset != null && (preset.unit == VolumeUnit.L || preset.value >= 750.0) -> "1"
-            else -> "6"
-        }
         editorFlow.value = DealEditorState(
             isOpen = true,
             editingDealId = null,
             name = "",
             abvInput = "",
-            countInput = defaultCount,
+            countInput = defaults.defaultPackCount.toString(),
             volumeInput = defaultVolume,
             volumeUnit = defaultUnit,
             priceInput = "",
-            category = preset?.suggestedCategory ?: BeverageCategory.BEER
+            category = category
         )
     }
 
@@ -234,7 +261,7 @@ class PourValueViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun updateEditorCategory(category: BeverageCategory) {
-        editorFlow.update { it.copy(category = category) }
+        editorFlow.update { it.withCategorySelected(category) }
     }
 
     fun applyEditorVolumePreset(preset: VolumePreset) {
@@ -242,7 +269,6 @@ class PourValueViewModel(application: Application) : AndroidViewModel(applicatio
             it.copy(
                 volumeInput = DealCalculator.formatNumber(preset.value, 2),
                 volumeUnit = preset.unit,
-                category = preset.suggestedCategory,
                 volumeError = false
             )
         }
@@ -341,15 +367,14 @@ class PourValueViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun updateQuickCategory(category: BeverageCategory) {
-        quickCalcFlow.update { it.copy(category = category) }
+        quickCalcFlow.update { it.withCategorySelected(category) }
     }
 
     fun applyQuickVolumePreset(preset: VolumePreset) {
         quickCalcFlow.update {
             it.copy(
                 volumeInput = DealCalculator.formatNumber(preset.value, 2),
-                volumeUnit = preset.unit,
-                category = preset.suggestedCategory
+                volumeUnit = preset.unit
             )
         }
     }

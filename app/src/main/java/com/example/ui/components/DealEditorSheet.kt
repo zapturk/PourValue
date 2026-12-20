@@ -85,6 +85,8 @@ fun DealEditorSheet(
     onSave: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val categoryDefaults = CommonPresets.defaultsFor(state.category)
+    val commonSizes = categoryDefaults.commonSizesFor(state.volumeUnit)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -334,7 +336,7 @@ fun DealEditorSheet(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    CommonPresets.packCounts.forEach { pack ->
+                    categoryDefaults.packCounts.forEach { pack ->
                         FilterChip(
                             selected = state.countInput == pack.toString(),
                             onClick = { onCountChange(pack.toString()) },
@@ -358,7 +360,7 @@ fun DealEditorSheet(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    CommonPresets.containerVolumes.forEach { preset ->
+                    commonSizes.forEach { preset ->
                         val isSelected = state.volumeUnit == preset.unit &&
                             state.volumeInput.toDoubleOrNull() == preset.value
                         FilterChip(
