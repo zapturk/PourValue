@@ -83,8 +83,8 @@ jobs:
             yes | "$SDKMANAGER" --licenses > /dev/null || true
           fi
 
-      - name: Run release unit tests
-        run: ./gradlew testReleaseUnitTest
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest
 
       - name: Decode release keystore
         env:
