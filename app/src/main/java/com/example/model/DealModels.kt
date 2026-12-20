@@ -1,0 +1,132 @@
+package com.example.model
+
+enum class VolumeUnit(
+    val shortLabel: String,
+    val displayName: String,
+    val toMlFactor: Double
+) {
+    FL_OZ("fl oz", "Fluid Ounces (US)", 29.5735295625),
+    ML("mL", "Milliliters", 1.0),
+    L("L", "Liters", 1000.0);
+
+    companion object {
+        fun fromNameOrDefault(name: String?): VolumeUnit =
+            entries.firstOrNull { it.name == name } ?: FL_OZ
+    }
+}
+
+enum class StandardDrinkStandard(
+    val shortLabel: String,
+    val fullLabel: String,
+    val gramsPureEthanol: Double,
+    val pureEthanolMl: Double
+) {
+    US("US (14g)", "US Standard — 14g (0.6 fl oz / 17.7 mL)", 14.0, 17.7441),
+    UK("UK (8g)", "UK Unit — 8g (10 mL)", 8.0, 10.0),
+    AU_NZ("AU/NZ (10g)", "Australia & NZ — 10g (12.7 mL)", 10.0, 12.6743),
+    CANADA("CA (13.6g)", "Canada — 13.6g (17.2 mL)", 13.6, 17.2370);
+
+    companion object {
+        fun fromNameOrDefault(name: String?): StandardDrinkStandard =
+            entries.firstOrNull { it.name == name } ?: US
+    }
+}
+
+enum class CurrencyOption(val symbol: String, val code: String) {
+    USD("$", "USD"),
+    EUR("€", "EUR"),
+    GBP("£", "GBP"),
+    CAD("C$", "CAD"),
+    AUD("A$", "AUD");
+
+    companion object {
+        fun fromNameOrDefault(name: String?): CurrencyOption =
+            entries.firstOrNull { it.name == name } ?: USD
+    }
+}
+
+enum class BeverageCategory(val label: String) {
+    BEER("Beer"),
+    SELTZER("Seltzer"),
+    WINE("Wine"),
+    SPIRITS("Spirits"),
+    OTHER("Other")
+}
+
+enum class DisplayMetric(val label: String) {
+    PER_STANDARD_DRINK("$/Std Drink"),
+    PER_PURE_ALCOHOL("$/Pure Alc"),
+    PURE_ALCOHOL_PER_CURRENCY("Pure Alc/$");
+
+    companion object {
+        fun fromNameOrDefault(name: String?): DisplayMetric =
+            entries.firstOrNull { it.name == name } ?: PER_STANDARD_DRINK
+    }
+}
+
+data class DrinkDeal(
+    val id: String,
+    val name: String,
+    val abvPercent: Double,
+    val containerCount: Int,
+    val volumePerContainer: Double,
+    val volumeUnit: VolumeUnit,
+    val totalPrice: Double,
+    val category: BeverageCategory = BeverageCategory.BEER
+)
+
+data class DealAnalysis(
+    val deal: DrinkDeal,
+    val totalVolumeMl: Double,
+    val totalVolumeFlOz: Double,
+    val pureAlcoholMl: Double,
+    val pureAlcoholFlOz: Double,
+    val pureAlcoholGrams: Double,
+    val standardDrinks: Double,
+    val pricePerStandardDrink: Double,
+    val pricePerPureFlOz: Double,
+    val pricePer100MlPureAlcohol: Double,
+    val pricePerContainer: Double,
+    val pureAlcoholMlPerCurrency: Double,
+    val pureAlcoholFlOzPerCurrency: Double
+)
+
+data class RankedDeal(
+    val rank: Int,
+    val isBestDeal: Boolean,
+    val isTiedForBest: Boolean,
+    val analysis: DealAnalysis,
+    val percentMoreExpensiveThanBest: Double,
+    val valueRatio: Double,
+    val breakEvenTotalPrice: Double
+)
+
+data class ComparisonSummary(
+    val rankedDeals: List<RankedDeal>,
+    val bestDeal: RankedDeal?,
+    val runnerUp: RankedDeal?,
+    val savingsPercentVsRunnerUp: Double,
+    val savingsPer12StdDrinksVsRunnerUp: Double,
+    val isTopTied: Boolean
+)
+
+data class VolumePreset(
+    val label: String,
+    val value: Double,
+    val unit: VolumeUnit,
+    val suggestedCategory: BeverageCategory
+)
+
+object CommonPresets {
+    val packCounts: List<Int> = listOf(1, 4, 6, 8, 12, 15, 18, 24, 30)
+
+    val containerVolumes: List<VolumePreset> = listOf(
+        VolumePreset("12 fl oz", 12.0, VolumeUnit.FL_OZ, BeverageCategory.BEER),
+        VolumePreset("16 fl oz", 16.0, VolumeUnit.FL_OZ, BeverageCategory.BEER),
+        VolumePreset("19.2 fl oz", 19.2, VolumeUnit.FL_OZ, BeverageCategory.BEER),
+        VolumePreset("330 mL", 330.0, VolumeUnit.ML, BeverageCategory.BEER),
+        VolumePreset("500 mL", 500.0, VolumeUnit.ML, BeverageCategory.BEER),
+        VolumePreset("750 mL", 750.0, VolumeUnit.ML, BeverageCategory.WINE),
+        VolumePreset("1.75 L", 1.75, VolumeUnit.L, BeverageCategory.SPIRITS)
+    )
+}
