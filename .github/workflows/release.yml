@@ -1,4 +1,4 @@
-# Builds a signed release APK and AAB for PourValue.
+# Builds a signed release APK for PourValue.
 #
 # Required GitHub repository secrets (Settings -> Secrets and variables -> Actions):
 #   - KEYSTORE_BASE64 : Base64-encoded JKS keystore containing a key with alias "upload"
@@ -92,12 +92,12 @@ jobs:
         run: |
           printf '%s' "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "${{ runner.temp }}/release-keystore.jks"
 
-      - name: Build signed release APK and AAB
+      - name: Build signed release APK
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/release-keystore.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease
+        run: ./gradlew assembleRelease
 
       - name: Clean up release keystore
         if: always()
@@ -134,8 +134,7 @@ jobs:
 
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/PourValue-${VERSION_LABEL}-release.apk"
-          cp app/build/outputs/bundle/release/app-release.aab "dist/PourValue-${VERSION_LABEL}-release.aab"
-          (cd dist && sha256sum *.apk *.aab > SHA256SUMS.txt)
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
 
           echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
           echo "version_label=${VERSION_LABEL}" >> "$GITHUB_OUTPUT"
