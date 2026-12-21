@@ -189,6 +189,7 @@ fun QuickCalcScreen(
                             value = state.abvInput,
                             onValueChange = onAbvChange,
                             label = { Text(stringResource(Res.string.field_abv)) },
+                            placeholder = { Text(categoryDefaults.typicalAbvPlaceholder) },
                             suffix = { Text("%") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(

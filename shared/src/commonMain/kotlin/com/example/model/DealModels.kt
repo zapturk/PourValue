@@ -121,6 +121,7 @@ data class CategoryDefaults(
     val defaultUnit: VolumeUnit,
     val defaultPackCount: Int,
     val defaultVolume: Double,
+    val typicalAbvPlaceholder: String,
     val packCounts: List<Int>,
     val commonSizesByUnit: Map<VolumeUnit, List<VolumePreset>>
 ) {
@@ -149,6 +150,7 @@ object CommonPresets {
             defaultUnit = VolumeUnit.FL_OZ,
             defaultPackCount = 6,
             defaultVolume = 12.0,
+            typicalAbvPlaceholder = "e.g. 5.0",
             packCounts = listOf(1, 4, 6, 12, 15, 18, 24, 30),
             commonSizesByUnit = mapOf(
                 VolumeUnit.FL_OZ to listOf(
@@ -182,6 +184,7 @@ object CommonPresets {
             defaultUnit = VolumeUnit.FL_OZ,
             defaultPackCount = 12,
             defaultVolume = 12.0,
+            typicalAbvPlaceholder = "e.g. 5.0",
             packCounts = listOf(1, 4, 6, 8, 12, 24),
             commonSizesByUnit = mapOf(
                 VolumeUnit.FL_OZ to listOf(
@@ -211,6 +214,7 @@ object CommonPresets {
             defaultUnit = VolumeUnit.ML,
             defaultPackCount = 1,
             defaultVolume = 750.0,
+            typicalAbvPlaceholder = "e.g. 12.0",
             packCounts = listOf(1, 2, 3, 4, 6, 12),
             commonSizesByUnit = mapOf(
                 VolumeUnit.ML to listOf(
@@ -242,6 +246,7 @@ object CommonPresets {
             defaultUnit = VolumeUnit.ML,
             defaultPackCount = 1,
             defaultVolume = 750.0,
+            typicalAbvPlaceholder = "e.g. 40.0",
             packCounts = listOf(1, 2, 4, 6, 10, 12),
             commonSizesByUnit = mapOf(
                 VolumeUnit.ML to listOf(
@@ -272,6 +277,7 @@ object CommonPresets {
             defaultUnit = VolumeUnit.FL_OZ,
             defaultPackCount = 1,
             defaultVolume = 12.0,
+            typicalAbvPlaceholder = "e.g. 8.0",
             packCounts = listOf(1, 4, 6, 8, 12, 24),
             commonSizesByUnit = mapOf(
                 VolumeUnit.FL_OZ to listOf(

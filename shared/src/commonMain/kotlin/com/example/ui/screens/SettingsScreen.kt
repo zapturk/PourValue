@@ -35,12 +35,12 @@ import androidx.compose.ui.unit.dp
 import pourvalue.shared.generated.resources.Res
 import pourvalue.shared.generated.resources.settings_currency
 import pourvalue.shared.generated.resources.settings_default_unit
-import pourvalue.shared.generated.resources.settings_formula_body
 import pourvalue.shared.generated.resources.settings_formula_title
 import pourvalue.shared.generated.resources.settings_responsible_note
 import pourvalue.shared.generated.resources.settings_std_drink
 import pourvalue.shared.generated.resources.settings_title
 import com.example.data.UserPreferences
+import com.example.domain.DealCalculator
 import com.example.model.CurrencyOption
 import com.example.model.StandardDrinkStandard
 import com.example.model.VolumeUnit
@@ -174,8 +174,22 @@ fun SettingsScreen(
                         )
                     }
 
+                    val unitLabel = preferences.defaultVolumeUnit.shortLabel
+                    val standardUnitText = DealCalculator.formatStandardUnitIn(
+                        standard = preferences.standardDrinkStandard,
+                        unit = preferences.defaultVolumeUnit
+                    )
+                    val formulaText = buildString {
+                        appendLine("Total Volume = Count × Container Volume ($unitLabel)")
+                        appendLine("Pure Alcohol = Total Volume × (ABV ÷ 100)")
+                        appendLine("Standard Drinks = Pure Alcohol ($unitLabel) ÷ $standardUnitText")
+                        appendLine("Cost per Std Drink = Total Price ÷ Standard Drinks")
+                        appendLine()
+                        append("Deals are always ranked by lowest cost per unit of pure alcohol, regardless of container size or packaging.")
+                    }
+
                     Text(
-                        text = stringResource(Res.string.settings_formula_body),
+                        text = formulaText,
                         style = MonoDetailStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

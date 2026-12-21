@@ -138,4 +138,12 @@ class DealCalculatorTest {
         assertEquals("12", DealCalculator.formatNumber(12.0, 2))
         assertEquals("1.75", DealCalculator.formatNumber(1.75, 2))
     }
+
+    @Test
+    fun formatStandardUnitIn_matchesSelectedVolumeUnit() {
+        assertEquals("0.60 fl oz", DealCalculator.formatStandardUnitIn(StandardDrinkStandard.US, VolumeUnit.FL_OZ))
+        assertEquals("17.7 mL", DealCalculator.formatStandardUnitIn(StandardDrinkStandard.US, VolumeUnit.ML))
+        assertEquals("0.0177 L", DealCalculator.formatStandardUnitIn(StandardDrinkStandard.US, VolumeUnit.L))
+        assertEquals("10.0 mL", DealCalculator.formatStandardUnitIn(StandardDrinkStandard.UK, VolumeUnit.ML))
+    }
 }
