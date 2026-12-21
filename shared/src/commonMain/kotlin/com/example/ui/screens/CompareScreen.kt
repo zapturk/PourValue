@@ -191,6 +191,11 @@ fun CompareScreen(
                             ) { ranked ->
                                 RankedDealCard(
                                     ranked = ranked,
+                                    bestDealLabel = summary.bestDeal
+                                        ?.takeIf { !summary.isTopTied }
+                                        ?.analysis
+                                        ?.deal
+                                        ?.let { DealCalculator.formatDisplayTitle(it) },
                                     currency = prefs.currency,
                                     preferredUnit = prefs.defaultVolumeUnit,
                                     displayMetric = prefs.displayMetric,
@@ -273,6 +278,11 @@ fun CompareScreen(
                             ) { ranked ->
                                 RankedDealCard(
                                     ranked = ranked,
+                                    bestDealLabel = summary.bestDeal
+                                        ?.takeIf { !summary.isTopTied }
+                                        ?.analysis
+                                        ?.deal
+                                        ?.let { DealCalculator.formatDisplayTitle(it) },
                                     currency = prefs.currency,
                                     preferredUnit = prefs.defaultVolumeUnit,
                                     displayMetric = prefs.displayMetric,
@@ -598,14 +608,21 @@ private fun WinnerHeroCard(
                 }
 
                 if (summary.runnerUp != null && summary.savingsPercentVsRunnerUp >= 0.5) {
+                    val runnerUpPillLabel = summary.runnerUp.analysis.deal.name
+                        .trim()
+                        .ifBlank { "#2" }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f)
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f),
+                        modifier = Modifier.weight(1f, fill = false)
                     ) {
                         Text(
-                            text = "Saves ${DealCalculator.formatFixed(summary.savingsPercentVsRunnerUp, 0)}% vs #2",
+                            text = "Saves ${DealCalculator.formatFixed(summary.savingsPercentVsRunnerUp, 0)}% vs $runnerUpPillLabel",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
@@ -638,6 +655,7 @@ private fun WinnerHeroCard(
             )
 
             if (summary.runnerUp != null && summary.savingsPer12StdDrinksVsRunnerUp >= 0.05) {
+                val runnerUpLabel = DealCalculator.formatDisplayTitle(summary.runnerUp.analysis.deal)
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.72f),
@@ -655,7 +673,7 @@ private fun WinnerHeroCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Saves ${DealCalculator.formatMoney(summary.savingsPer12StdDrinksVsRunnerUp, currency)} per 12 std drinks compared to #2",
+                            text = "Saves ${DealCalculator.formatMoney(summary.savingsPer12StdDrinksVsRunnerUp, currency)} per 12 std drinks compared to $runnerUpLabel",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -725,6 +743,7 @@ private fun MetricSelectorRow(
 @Composable
 private fun RankedDealCard(
     ranked: RankedDeal,
+    bestDealLabel: String?,
     currency: CurrencyOption,
     preferredUnit: VolumeUnit,
     displayMetric: DisplayMetric,
@@ -860,7 +879,7 @@ private fun RankedDealCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Would need to be ${DealCalculator.formatMoney(ranked.breakEvenTotalPrice, currency)} total to match #1 value",
+                        text = "Would need to be ${DealCalculator.formatMoney(ranked.breakEvenTotalPrice, currency)} total to match ${bestDealLabel ?: "#1 value"}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
