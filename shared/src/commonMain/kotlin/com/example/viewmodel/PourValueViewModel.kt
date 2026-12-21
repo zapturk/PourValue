@@ -12,7 +12,10 @@ import com.example.model.CurrencyOption
 import com.example.model.DealAnalysis
 import com.example.model.DisplayMetric
 import com.example.model.DrinkDeal
+import com.example.model.MeasurementSystem
+import com.example.model.PromoDeal
 import com.example.model.StandardDrinkStandard
+import com.example.model.StrengthUnit
 import com.example.model.VolumePreset
 import com.example.model.VolumeUnit
 import com.example.platform.randomDealId
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -29,24 +33,35 @@ data class DealEditorState(
     val editingDealId: String? = null,
     val name: String = "",
     val abvInput: String = "",
+    val strengthUnit: StrengthUnit = StrengthUnit.ABV,
     val countInput: String = "6",
     val volumeInput: String = "12",
     val volumeUnit: VolumeUnit = VolumeUnit.FL_OZ,
     val priceInput: String = "",
+    val promoDeal: PromoDeal = PromoDeal.NONE,
     val category: BeverageCategory = BeverageCategory.BEER,
     val abvError: Boolean = false,
     val countError: Boolean = false,
     val volumeError: Boolean = false,
     val priceError: Boolean = false
 ) {
-    fun withCategorySelected(newCategory: BeverageCategory): DealEditorState {
+    fun withCategorySelected(
+        newCategory: BeverageCategory,
+        system: MeasurementSystem = MeasurementSystem.US
+    ): DealEditorState {
         if (category == newCategory) return this
         if (editingDealId != null) {
             return copy(category = newCategory)
         }
-        val defaults = CommonPresets.defaultsFor(newCategory)
+        val defaults = CommonPresets.defaultsFor(newCategory, system)
+        val nextStrengthUnit = if (newCategory != BeverageCategory.SPIRITS && abvInput.isBlank()) {
+            StrengthUnit.ABV
+        } else {
+            strengthUnit
+        }
         return copy(
             category = newCategory,
+            strengthUnit = nextStrengthUnit,
             volumeUnit = defaults.defaultUnit,
             countInput = defaults.defaultPackCount.toString(),
             volumeInput = DealCalculator.formatNumber(defaults.defaultVolume, 2),
@@ -55,20 +70,49 @@ data class DealEditorState(
         )
     }
 
+    fun withStrengthUnit(newUnit: StrengthUnit): DealEditorState {
+        if (strengthUnit == newUnit) return this
+        val parsed = abvInput.toDoubleOrNull()
+        val converted = if (parsed != null && parsed > 0.0) {
+            when (newUnit) {
+                StrengthUnit.PROOF -> DealCalculator.formatNumber(parsed * 2.0, 1)
+                StrengthUnit.ABV -> DealCalculator.formatNumber(parsed / 2.0, 2)
+            }
+        } else {
+            abvInput
+        }
+        return copy(
+            strengthUnit = newUnit,
+            abvInput = converted,
+            abvError = false
+        )
+    }
+
+    fun effectiveAbvPercent(): Double? {
+        val raw = abvInput.toDoubleOrNull() ?: return null
+        return when (strengthUnit) {
+            StrengthUnit.ABV -> if (raw <= 0.0 || raw > 100.0) null else raw
+            StrengthUnit.PROOF -> if (raw <= 0.0 || raw > 200.0) null else raw / 2.0
+        }
+    }
+
     fun buildDraftDeal(): DrinkDeal? {
-        val abv = abvInput.toDoubleOrNull() ?: return null
-        val count = countInput.toIntOrNull() ?: return null
+        val abv = effectiveAbvPercent() ?: return null
+        val baseCount = countInput.toIntOrNull() ?: return null
         val vol = volumeInput.toDoubleOrNull() ?: return null
-        val price = priceInput.toDoubleOrNull() ?: return null
-        if (abv <= 0.0 || abv > 100.0 || count < 1 || vol <= 0.0 || price <= 0.0) return null
+        val basePrice = priceInput.toDoubleOrNull() ?: return null
+        if (baseCount < 1 || vol <= 0.0 || basePrice <= 0.0) return null
+        val effectiveCount = promoDeal.effectiveCount(baseCount)
+        val effectivePrice = promoDeal.effectivePrice(basePrice)
+        if (effectiveCount < 1 || effectivePrice <= 0.0) return null
         return DrinkDeal(
             id = editingDealId ?: "draft",
             name = name.trim(),
             abvPercent = abv,
-            containerCount = count,
+            containerCount = effectiveCount,
             volumePerContainer = vol,
             volumeUnit = volumeUnit,
-            totalPrice = price,
+            totalPrice = effectivePrice,
             category = category
         )
     }
@@ -77,37 +121,76 @@ data class DealEditorState(
 data class QuickCalcState(
     val name: String = "",
     val abvInput: String = "",
+    val strengthUnit: StrengthUnit = StrengthUnit.ABV,
     val countInput: String = "6",
     val volumeInput: String = "12",
     val volumeUnit: VolumeUnit = VolumeUnit.FL_OZ,
     val priceInput: String = "",
+    val promoDeal: PromoDeal = PromoDeal.NONE,
     val category: BeverageCategory = BeverageCategory.BEER
 ) {
-    fun withCategorySelected(newCategory: BeverageCategory): QuickCalcState {
+    fun withCategorySelected(
+        newCategory: BeverageCategory,
+        system: MeasurementSystem = MeasurementSystem.US
+    ): QuickCalcState {
         if (category == newCategory) return this
-        val defaults = CommonPresets.defaultsFor(newCategory)
+        val defaults = CommonPresets.defaultsFor(newCategory, system)
+        val nextStrengthUnit = if (newCategory != BeverageCategory.SPIRITS && abvInput.isBlank()) {
+            StrengthUnit.ABV
+        } else {
+            strengthUnit
+        }
         return copy(
             category = newCategory,
+            strengthUnit = nextStrengthUnit,
             volumeUnit = defaults.defaultUnit,
             countInput = defaults.defaultPackCount.toString(),
             volumeInput = DealCalculator.formatNumber(defaults.defaultVolume, 2)
         )
     }
 
+    fun withStrengthUnit(newUnit: StrengthUnit): QuickCalcState {
+        if (strengthUnit == newUnit) return this
+        val parsed = abvInput.toDoubleOrNull()
+        val converted = if (parsed != null && parsed > 0.0) {
+            when (newUnit) {
+                StrengthUnit.PROOF -> DealCalculator.formatNumber(parsed * 2.0, 1)
+                StrengthUnit.ABV -> DealCalculator.formatNumber(parsed / 2.0, 2)
+            }
+        } else {
+            abvInput
+        }
+        return copy(
+            strengthUnit = newUnit,
+            abvInput = converted
+        )
+    }
+
+    fun effectiveAbvPercent(): Double? {
+        val raw = abvInput.toDoubleOrNull() ?: return null
+        return when (strengthUnit) {
+            StrengthUnit.ABV -> if (raw <= 0.0 || raw > 100.0) null else raw
+            StrengthUnit.PROOF -> if (raw <= 0.0 || raw > 200.0) null else raw / 2.0
+        }
+    }
+
     fun buildDraftDeal(): DrinkDeal? {
-        val abv = abvInput.toDoubleOrNull() ?: return null
-        val count = countInput.toIntOrNull() ?: return null
+        val abv = effectiveAbvPercent() ?: return null
+        val baseCount = countInput.toIntOrNull() ?: return null
         val vol = volumeInput.toDoubleOrNull() ?: return null
-        val price = priceInput.toDoubleOrNull() ?: return null
-        if (abv <= 0.0 || abv > 100.0 || count < 1 || vol <= 0.0 || price <= 0.0) return null
+        val basePrice = priceInput.toDoubleOrNull() ?: return null
+        if (baseCount < 1 || vol <= 0.0 || basePrice <= 0.0) return null
+        val effectiveCount = promoDeal.effectiveCount(baseCount)
+        val effectivePrice = promoDeal.effectivePrice(basePrice)
+        if (effectiveCount < 1 || effectivePrice <= 0.0) return null
         return DrinkDeal(
             id = "quick_calc",
             name = name.trim(),
             abvPercent = abv,
-            containerCount = count,
+            containerCount = effectiveCount,
             volumePerContainer = vol,
             volumeUnit = volumeUnit,
-            totalPrice = price,
+            totalPrice = effectivePrice,
             category = category
         )
     }
@@ -115,6 +198,7 @@ data class QuickCalcState(
 
 data class PourValueUiState(
     val deals: List<DrinkDeal> = emptyList(),
+    val savedDeals: List<DrinkDeal> = emptyList(),
     val comparison: ComparisonSummary = ComparisonSummary(
         rankedDeals = emptyList(),
         bestDeal = null,
@@ -129,24 +213,68 @@ data class PourValueUiState(
     val quickCalcState: QuickCalcState = QuickCalcState(),
     val quickCalcAnalysis: DealAnalysis? = null,
     val canUndo: Boolean = false
-)
+) {
+    fun isDealSaved(deal: DrinkDeal): Boolean =
+        savedDeals.any { dealSignature(it) == dealSignature(deal) }
+}
+
+internal fun dealSignature(deal: DrinkDeal): String =
+    listOf(
+        deal.name.trim().lowercase(),
+        DealCalculator.formatFixed(deal.abvPercent, 2),
+        deal.containerCount.toString(),
+        DealCalculator.formatFixed(deal.volumePerContainer, 2),
+        deal.volumeUnit.name,
+        DealCalculator.formatFixed(deal.totalPrice, 2),
+        deal.category.name
+    ).joinToString("|")
 
 class PourValueViewModel(
     private val preferencesRepo: UserPreferencesRepository
 ) : ViewModel() {
 
     private val dealsFlow = MutableStateFlow<List<DrinkDeal>>(emptyList())
+    private val savedDealsFlow = MutableStateFlow<List<DrinkDeal>>(emptyList())
     private val editorFlow = MutableStateFlow(DealEditorState())
     private val quickCalcFlow = MutableStateFlow(QuickCalcState())
     private val lastRemovedDealsFlow = MutableStateFlow<List<DrinkDeal>?>(null)
 
+    private var hasUserEditedQuickCalc = false
+
+    init {
+        viewModelScope.launch {
+            val persistedDeals = preferencesRepo.activeDealsFlow.first()
+            if (persistedDeals.isNotEmpty() && dealsFlow.value.isEmpty()) {
+                dealsFlow.value = persistedDeals
+            }
+            val persistedSaved = preferencesRepo.savedDealsFlow.first()
+            if (persistedSaved.isNotEmpty() && savedDealsFlow.value.isEmpty()) {
+                savedDealsFlow.value = persistedSaved
+            }
+            val prefs = preferencesRepo.preferencesFlow.first()
+            if (!hasUserEditedQuickCalc) {
+                val defaults = CommonPresets.defaultsFor(BeverageCategory.BEER, prefs.measurementSystem)
+                quickCalcFlow.value = QuickCalcState(
+                    countInput = defaults.defaultPackCount.toString(),
+                    volumeInput = DealCalculator.formatNumber(defaults.defaultVolume, 2),
+                    volumeUnit = defaults.defaultUnit,
+                    category = BeverageCategory.BEER
+                )
+            }
+        }
+    }
+
+    private val dealsAndSavedFlow = combine(dealsFlow, savedDealsFlow) { deals, saved ->
+        deals to saved
+    }
+
     val uiState: StateFlow<PourValueUiState> = combine(
-        dealsFlow,
+        dealsAndSavedFlow,
         preferencesRepo.preferencesFlow,
         editorFlow,
         quickCalcFlow,
         lastRemovedDealsFlow
-    ) { deals, prefs, editor, quickCalc, lastRemoved ->
+    ) { (deals, savedDeals), prefs, editor, quickCalc, lastRemoved ->
         val comparison = DealCalculator.compare(deals, prefs.standardDrinkStandard)
         val editorPreview = editor.buildDraftDeal()?.let {
             DealCalculator.analyze(it, prefs.standardDrinkStandard)
@@ -156,6 +284,7 @@ class PourValueViewModel(
         }
         PourValueUiState(
             deals = deals,
+            savedDeals = savedDeals,
             comparison = comparison,
             preferences = prefs,
             editorState = editor,
@@ -170,27 +299,44 @@ class PourValueViewModel(
         initialValue = PourValueUiState()
     )
 
+    private fun updateActiveDeals(transform: (List<DrinkDeal>) -> List<DrinkDeal>) {
+        var updated: List<DrinkDeal> = emptyList()
+        dealsFlow.update { current ->
+            transform(current).also { updated = it }
+        }
+        viewModelScope.launch {
+            preferencesRepo.saveActiveDeals(updated)
+        }
+    }
+
+    private fun updateSavedDeals(transform: (List<DrinkDeal>) -> List<DrinkDeal>) {
+        var updated: List<DrinkDeal> = emptyList()
+        savedDealsFlow.update { current ->
+            transform(current).also { updated = it }
+        }
+        viewModelScope.launch {
+            preferencesRepo.saveFavoriteDeals(updated)
+        }
+    }
+
     fun openAddDealSheet(preset: VolumePreset? = null) {
-        val prefs = uiState.value.preferences
+        val system = uiState.value.preferences.measurementSystem
         val category = preset?.suggestedCategory ?: BeverageCategory.BEER
-        val defaults = CommonPresets.defaultsFor(category)
-        val defaultUnit = preset?.unit ?: prefs.defaultVolumeUnit
+        val defaults = CommonPresets.defaultsFor(category, system)
+        val defaultUnit = preset?.unit ?: defaults.defaultUnit
         val defaultVolume = preset?.let { DealCalculator.formatNumber(it.value, 2) }
-            ?: when (defaultUnit) {
-                defaults.defaultUnit -> DealCalculator.formatNumber(defaults.defaultVolume, 2)
-                VolumeUnit.FL_OZ -> "12"
-                VolumeUnit.ML -> "355"
-                VolumeUnit.L -> "0.75"
-            }
+            ?: DealCalculator.formatNumber(defaults.defaultVolume, 2)
         editorFlow.value = DealEditorState(
             isOpen = true,
             editingDealId = null,
             name = "",
             abvInput = "",
+            strengthUnit = StrengthUnit.ABV,
             countInput = defaults.defaultPackCount.toString(),
             volumeInput = defaultVolume,
             volumeUnit = defaultUnit,
             priceInput = "",
+            promoDeal = PromoDeal.NONE,
             category = category
         )
     }
@@ -201,10 +347,12 @@ class PourValueViewModel(
             editingDealId = deal.id,
             name = deal.name,
             abvInput = DealCalculator.formatNumber(deal.abvPercent, 2),
+            strengthUnit = StrengthUnit.ABV,
             countInput = deal.containerCount.toString(),
             volumeInput = DealCalculator.formatNumber(deal.volumePerContainer, 2),
             volumeUnit = deal.volumeUnit,
             priceInput = DealCalculator.formatNumber(deal.totalPrice, 2),
+            promoDeal = PromoDeal.NONE,
             category = deal.category
         )
     }
@@ -215,10 +363,12 @@ class PourValueViewModel(
             editingDealId = null,
             name = if (deal.name.isNotBlank()) "${deal.name} (Alt)" else "",
             abvInput = DealCalculator.formatNumber(deal.abvPercent, 2),
+            strengthUnit = StrengthUnit.ABV,
             countInput = deal.containerCount.toString(),
             volumeInput = DealCalculator.formatNumber(deal.volumePerContainer, 2),
             volumeUnit = deal.volumeUnit,
             priceInput = DealCalculator.formatNumber(deal.totalPrice, 2),
+            promoDeal = PromoDeal.NONE,
             category = deal.category
         )
     }
@@ -235,6 +385,10 @@ class PourValueViewModel(
         editorFlow.update {
             it.copy(abvInput = sanitizeDecimalInput(value), abvError = false)
         }
+    }
+
+    fun updateEditorStrengthUnit(unit: StrengthUnit) {
+        editorFlow.update { it.withStrengthUnit(unit) }
     }
 
     fun updateEditorCount(value: String) {
@@ -259,8 +413,13 @@ class PourValueViewModel(
         }
     }
 
+    fun updateEditorPromo(promo: PromoDeal) {
+        editorFlow.update { it.copy(promoDeal = promo) }
+    }
+
     fun updateEditorCategory(category: BeverageCategory) {
-        editorFlow.update { it.withCategorySelected(category) }
+        val system = uiState.value.preferences.measurementSystem
+        editorFlow.update { it.withCategorySelected(category, system) }
     }
 
     fun applyEditorVolumePreset(preset: VolumePreset) {
@@ -275,15 +434,15 @@ class PourValueViewModel(
 
     fun saveEditorDeal(): Boolean {
         val current = editorFlow.value
-        val abv = current.abvInput.toDoubleOrNull()
-        val count = current.countInput.toIntOrNull()
+        val abv = current.effectiveAbvPercent()
+        val baseCount = current.countInput.toIntOrNull()
         val volume = current.volumeInput.toDoubleOrNull()
-        val price = current.priceInput.toDoubleOrNull()
+        val basePrice = current.priceInput.toDoubleOrNull()
 
-        val abvInvalid = abv == null || abv <= 0.0 || abv > 100.0
-        val countInvalid = count == null || count < 1
+        val abvInvalid = abv == null
+        val countInvalid = baseCount == null || baseCount < 1
         val volumeInvalid = volume == null || volume <= 0.0
-        val priceInvalid = price == null || price <= 0.0
+        val priceInvalid = basePrice == null || basePrice <= 0.0
 
         if (abvInvalid || countInvalid || volumeInvalid || priceInvalid) {
             editorFlow.update {
@@ -301,14 +460,14 @@ class PourValueViewModel(
             id = current.editingDealId ?: randomDealId(),
             name = current.name.trim(),
             abvPercent = abv,
-            containerCount = count,
+            containerCount = current.promoDeal.effectiveCount(baseCount),
             volumePerContainer = volume,
             volumeUnit = current.volumeUnit,
-            totalPrice = price,
+            totalPrice = current.promoDeal.effectivePrice(basePrice),
             category = current.category
         )
 
-        dealsFlow.update { list ->
+        updateActiveDeals { list ->
             if (current.editingDealId != null) {
                 list.map { if (it.id == current.editingDealId) deal else it }
             } else {
@@ -324,52 +483,95 @@ class PourValueViewModel(
         val current = dealsFlow.value
         if (current.none { it.id == dealId }) return
         lastRemovedDealsFlow.value = current
-        dealsFlow.value = current.filterNot { it.id == dealId }
+        updateActiveDeals { list -> list.filterNot { it.id == dealId } }
     }
 
     fun clearAllDeals() {
         val current = dealsFlow.value
         if (current.isEmpty()) return
         lastRemovedDealsFlow.value = current
-        dealsFlow.value = emptyList()
+        updateActiveDeals { emptyList() }
     }
 
     fun undoLastRemoval() {
         val previous = lastRemovedDealsFlow.value ?: return
-        dealsFlow.value = previous
         lastRemovedDealsFlow.value = null
+        updateActiveDeals { previous }
+    }
+
+    // Saved Go-To Baseline actions
+    fun toggleSaveFavoriteDeal(deal: DrinkDeal): Boolean {
+        val sig = dealSignature(deal)
+        val alreadySaved = savedDealsFlow.value.any { dealSignature(it) == sig }
+        if (alreadySaved) {
+            updateSavedDeals { list -> list.filterNot { dealSignature(it) == sig } }
+            return false
+        } else {
+            val favoriteCopy = deal.copy(id = randomDealId())
+            updateSavedDeals { list -> list + favoriteCopy }
+            return true
+        }
+    }
+
+    fun addSavedDealToCompare(savedDeal: DrinkDeal) {
+        val activeCopy = savedDeal.copy(id = randomDealId())
+        updateActiveDeals { list -> list + activeCopy }
+        lastRemovedDealsFlow.value = null
+    }
+
+    fun deleteSavedDeal(savedDealId: String) {
+        updateSavedDeals { list -> list.filterNot { it.id == savedDealId } }
     }
 
     // Quick Calculator actions
     fun updateQuickName(value: String) {
+        hasUserEditedQuickCalc = true
         quickCalcFlow.update { it.copy(name = value.take(40)) }
     }
 
     fun updateQuickAbv(value: String) {
+        hasUserEditedQuickCalc = true
         quickCalcFlow.update { it.copy(abvInput = sanitizeDecimalInput(value)) }
     }
 
+    fun updateQuickStrengthUnit(unit: StrengthUnit) {
+        hasUserEditedQuickCalc = true
+        quickCalcFlow.update { it.withStrengthUnit(unit) }
+    }
+
     fun updateQuickCount(value: String) {
+        hasUserEditedQuickCalc = true
         quickCalcFlow.update { it.copy(countInput = sanitizeIntegerInput(value)) }
     }
 
     fun updateQuickVolume(value: String) {
+        hasUserEditedQuickCalc = true
         quickCalcFlow.update { it.copy(volumeInput = sanitizeDecimalInput(value)) }
     }
 
     fun updateQuickVolumeUnit(unit: VolumeUnit) {
+        hasUserEditedQuickCalc = true
         quickCalcFlow.update { it.copy(volumeUnit = unit) }
     }
 
     fun updateQuickPrice(value: String) {
+        hasUserEditedQuickCalc = true
         quickCalcFlow.update { it.copy(priceInput = sanitizeDecimalInput(value)) }
     }
 
+    fun updateQuickPromo(promo: PromoDeal) {
+        hasUserEditedQuickCalc = true
+        quickCalcFlow.update { it.copy(promoDeal = promo) }
+    }
+
     fun updateQuickCategory(category: BeverageCategory) {
-        quickCalcFlow.update { it.withCategorySelected(category) }
+        hasUserEditedQuickCalc = true
+        val system = uiState.value.preferences.measurementSystem
+        quickCalcFlow.update { it.withCategorySelected(category, system) }
     }
 
     fun applyQuickVolumePreset(preset: VolumePreset) {
+        hasUserEditedQuickCalc = true
         quickCalcFlow.update {
             it.copy(
                 volumeInput = DealCalculator.formatNumber(preset.value, 2),
@@ -379,41 +581,38 @@ class PourValueViewModel(
     }
 
     fun resetQuickCalc() {
-        val defaultUnit = uiState.value.preferences.defaultVolumeUnit
-        val defaultVol = when (defaultUnit) {
-            VolumeUnit.FL_OZ -> "12"
-            VolumeUnit.ML -> "355"
-            VolumeUnit.L -> "0.75"
-        }
+        hasUserEditedQuickCalc = false
+        val system = uiState.value.preferences.measurementSystem
+        val defaults = CommonPresets.defaultsFor(BeverageCategory.BEER, system)
         quickCalcFlow.value = QuickCalcState(
-            volumeInput = defaultVol,
-            volumeUnit = defaultUnit
+            countInput = defaults.defaultPackCount.toString(),
+            volumeInput = DealCalculator.formatNumber(defaults.defaultVolume, 2),
+            volumeUnit = defaults.defaultUnit,
+            category = BeverageCategory.BEER
         )
     }
 
     fun addQuickCalcToCompare(): Boolean {
         val draft = quickCalcFlow.value.buildDraftDeal() ?: return false
         val newDeal = draft.copy(id = randomDealId())
-        dealsFlow.update { it + newDeal }
+        updateActiveDeals { it + newDeal }
         lastRemovedDealsFlow.value = null
         return true
     }
 
     // Preferences actions
-    fun setDefaultVolumeUnit(unit: VolumeUnit) {
+    fun setMeasurementSystem(system: MeasurementSystem) {
         viewModelScope.launch {
-            preferencesRepo.setDefaultVolumeUnit(unit)
+            preferencesRepo.setMeasurementSystem(system)
         }
     }
 
-    fun cycleDefaultVolumeUnit() {
-        val current = uiState.value.preferences.defaultVolumeUnit
-        val next = when (current) {
-            VolumeUnit.FL_OZ -> VolumeUnit.ML
-            VolumeUnit.ML -> VolumeUnit.L
-            VolumeUnit.L -> VolumeUnit.FL_OZ
+    fun toggleMeasurementSystem() {
+        val next = when (uiState.value.preferences.measurementSystem) {
+            MeasurementSystem.US -> MeasurementSystem.METRIC
+            MeasurementSystem.METRIC -> MeasurementSystem.US
         }
-        setDefaultVolumeUnit(next)
+        setMeasurementSystem(next)
     }
 
     fun setCurrency(currency: CurrencyOption) {

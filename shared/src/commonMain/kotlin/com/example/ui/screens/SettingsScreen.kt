@@ -34,22 +34,23 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import pourvalue.shared.generated.resources.Res
 import pourvalue.shared.generated.resources.settings_currency
-import pourvalue.shared.generated.resources.settings_default_unit
 import pourvalue.shared.generated.resources.settings_formula_title
+import pourvalue.shared.generated.resources.settings_measurement_system
+import pourvalue.shared.generated.resources.settings_measurement_system_hint
 import pourvalue.shared.generated.resources.settings_responsible_note
 import pourvalue.shared.generated.resources.settings_std_drink
 import pourvalue.shared.generated.resources.settings_title
 import com.example.data.UserPreferences
 import com.example.domain.DealCalculator
 import com.example.model.CurrencyOption
+import com.example.model.MeasurementSystem
 import com.example.model.StandardDrinkStandard
-import com.example.model.VolumeUnit
 import com.example.ui.theme.MonoDetailStyle
 
 @Composable
 fun SettingsScreen(
     preferences: UserPreferences,
-    onSelectUnit: (VolumeUnit) -> Unit,
+    onSelectMeasurementSystem: (MeasurementSystem) -> Unit,
     onSelectCurrency: (CurrencyOption) -> Unit,
     onSelectStandardDrink: (StandardDrinkStandard) -> Unit,
     modifier: Modifier = Modifier
@@ -74,21 +75,26 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onBackground
             )
 
-            // Default Volume Unit
-            SettingsCard(title = stringResource(Res.string.settings_default_unit)) {
+            // Measurement System
+            SettingsCard(title = stringResource(Res.string.settings_measurement_system)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    VolumeUnit.entries.forEach { unit ->
+                    MeasurementSystem.entries.forEach { system ->
                         FilterChip(
-                            selected = preferences.defaultVolumeUnit == unit,
-                            onClick = { onSelectUnit(unit) },
-                            label = { Text(unit.shortLabel) },
-                            modifier = Modifier.testTag("settings_unit_${unit.name.lowercase()}")
+                            selected = preferences.measurementSystem == system,
+                            onClick = { onSelectMeasurementSystem(system) },
+                            label = { Text(system.displayName) },
+                            modifier = Modifier.testTag("settings_system_${system.name.lowercase()}")
                         )
                     }
                 }
+                Text(
+                    text = stringResource(Res.string.settings_measurement_system_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             // Currency Symbol

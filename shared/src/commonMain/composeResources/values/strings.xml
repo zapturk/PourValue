@@ -20,6 +20,12 @@
     <string name="compare_add_another_hint">Add one more option to compare side-by-side and reveal savings.</string>
     <string name="compare_ranked_header">Ranked Options</string>
     <string name="compare_breakdown_title">Value Comparison</string>
+    <string name="compare_action_save_favorite">Save as Go-To</string>
+    <string name="compare_action_remove_favorite">Remove Go-To</string>
+    <string name="compare_saved_header">Saved Go-To Baselines</string>
+    <string name="compare_snackbar_saved">Saved to Go-To baselines</string>
+    <string name="compare_snackbar_unsaved">Removed from Go-To baselines</string>
+    <string name="compare_snackbar_added_saved">Added Go-To to comparison</string>
     <string name="compare_action_duplicate">Duplicate deal</string>
     <string name="compare_action_edit">Edit deal</string>
     <string name="compare_action_delete">Delete deal</string>
@@ -46,6 +52,10 @@
     <string name="field_deal_name_placeholder">e.g. Craft IPA 12-Pack</string>
     <string name="field_category">Drink Type</string>
     <string name="field_abv">ABV (%)</string>
+    <string name="field_proof">Proof</string>
+    <string name="field_strength_unit">Strength</string>
+    <string name="section_promo">Sale / Promo</string>
+    <string name="error_invalid_proof">Enter proof between 0.2 and 200</string>
     <string name="field_pack_count">Cans / Bottles</string>
     <string name="field_volume_each">Volume Each</string>
     <string name="field_total_price">Total Price</string>
@@ -68,6 +78,8 @@
 
     <!-- Settings -->
     <string name="settings_title">Preferences &amp; Math</string>
+    <string name="settings_measurement_system">Measurement System</string>
+    <string name="settings_measurement_system_hint">Sets display units and default Beer &amp; Seltzer container units.</string>
     <string name="settings_default_unit">Default Volume Unit</string>
     <string name="settings_currency">Currency Symbol</string>
     <string name="settings_std_drink">Standard Drink Definition</string>

@@ -11,10 +11,13 @@ class IosPreferencesStorage(
 ) : PreferencesStorage {
 
     private val knownKeys = listOf(
+        "measurement_system",
         "default_volume_unit",
         "currency",
         "standard_drink",
-        "display_metric"
+        "display_metric",
+        "active_deals",
+        "saved_deals"
     )
 
     private val state = MutableStateFlow(readAll())
