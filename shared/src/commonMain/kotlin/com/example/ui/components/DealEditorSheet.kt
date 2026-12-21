@@ -243,6 +243,7 @@ fun DealEditorSheet(
                     value = state.abvInput,
                     onValueChange = onAbvChange,
                     label = { Text(stringResource(Res.string.field_abv)) },
+                    placeholder = { Text(categoryDefaults.typicalAbvPlaceholder) },
                     suffix = { Text("%") },
                     isError = state.abvError,
                     supportingText = if (state.abvError) {

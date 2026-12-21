@@ -18,6 +18,7 @@ class CategoryDefaultsTest {
         BeverageCategory.entries.forEach { category ->
             val defaults = CommonPresets.defaultsFor(category)
             assertTrue(defaults.packCounts.isNotEmpty(), "Expected non-empty packCounts for $category")
+            assertTrue(defaults.typicalAbvPlaceholder.isNotBlank(), "Expected non-blank typicalAbvPlaceholder for $category")
             assertTrue(defaults.defaultPackCount in defaults.packCounts, "Expected defaultPackCount in packCounts for $category")
             assertTrue(defaults.commonSizes.isNotEmpty(), "Expected non-empty commonSizes for $category")
             assertTrue(
