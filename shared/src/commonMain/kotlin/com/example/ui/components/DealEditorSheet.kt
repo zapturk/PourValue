@@ -56,15 +56,19 @@ import pourvalue.shared.generated.resources.editor_title_edit
 import pourvalue.shared.generated.resources.error_invalid_abv
 import pourvalue.shared.generated.resources.error_invalid_count
 import pourvalue.shared.generated.resources.error_invalid_price
+import pourvalue.shared.generated.resources.error_invalid_proof
 import pourvalue.shared.generated.resources.error_invalid_volume
 import pourvalue.shared.generated.resources.field_abv
 import pourvalue.shared.generated.resources.field_deal_name
 import pourvalue.shared.generated.resources.field_deal_name_placeholder
 import pourvalue.shared.generated.resources.field_pack_count
+import pourvalue.shared.generated.resources.field_proof
+import pourvalue.shared.generated.resources.field_strength_unit
 import pourvalue.shared.generated.resources.field_total_price
 import pourvalue.shared.generated.resources.field_unit
 import pourvalue.shared.generated.resources.field_volume_each
 import pourvalue.shared.generated.resources.label_cost_per_std_drink
+import pourvalue.shared.generated.resources.section_promo
 import pourvalue.shared.generated.resources.section_quick_count
 import pourvalue.shared.generated.resources.section_quick_volume
 import com.example.domain.DealCalculator
@@ -72,6 +76,8 @@ import com.example.model.BeverageCategory
 import com.example.model.CommonPresets
 import com.example.model.CurrencyOption
 import com.example.model.DealAnalysis
+import com.example.model.PromoDeal
+import com.example.model.StrengthUnit
 import com.example.model.VolumePreset
 import com.example.model.VolumeUnit
 import com.example.ui.theme.MonoCardMetricStyle
@@ -95,10 +101,12 @@ fun DealEditorSheet(
     onDismiss: () -> Unit,
     onNameChange: (String) -> Unit,
     onAbvChange: (String) -> Unit,
+    onStrengthUnitChange: (StrengthUnit) -> Unit,
     onCountChange: (String) -> Unit,
     onVolumeChange: (String) -> Unit,
     onUnitChange: (VolumeUnit) -> Unit,
     onPriceChange: (String) -> Unit,
+    onPromoChange: (PromoDeal) -> Unit,
     onCategoryChange: (BeverageCategory) -> Unit,
     onApplyVolumePreset: (VolumePreset) -> Unit,
     onSave: () -> Unit
@@ -239,15 +247,34 @@ fun DealEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                val isProof = state.strengthUnit == StrengthUnit.PROOF
                 OutlinedTextField(
                     value = state.abvInput,
                     onValueChange = onAbvChange,
-                    label = { Text(stringResource(Res.string.field_abv)) },
-                    placeholder = { Text(categoryDefaults.typicalAbvPlaceholder) },
-                    suffix = { Text("%") },
+                    label = {
+                        Text(
+                            stringResource(
+                                if (isProof) Res.string.field_proof else Res.string.field_abv
+                            )
+                        )
+                    },
+                    placeholder = {
+                        Text(
+                            if (isProof) categoryDefaults.typicalProofPlaceholder
+                            else categoryDefaults.typicalAbvPlaceholder
+                        )
+                    },
+                    suffix = { Text(if (isProof) "pf" else "%") },
                     isError = state.abvError,
                     supportingText = if (state.abvError) {
-                        { Text(stringResource(Res.string.error_invalid_abv)) }
+                        {
+                            Text(
+                                stringResource(
+                                    if (isProof) Res.string.error_invalid_proof
+                                    else Res.string.error_invalid_abv
+                                )
+                            )
+                        }
                     } else null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
@@ -277,6 +304,64 @@ fun DealEditorSheet(
                         .weight(1f)
                         .testTag("deal_price_input")
                 )
+            }
+
+            // Strength unit toggle (ABV % vs Proof)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(Res.string.field_strength_unit),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                StrengthUnit.entries.forEach { unit ->
+                    FilterChip(
+                        selected = state.strengthUnit == unit,
+                        onClick = { onStrengthUnitChange(unit) },
+                        label = { Text(unit.label) },
+                        modifier = Modifier.testTag("editor_strength_${unit.name.lowercase()}")
+                    )
+                }
+            }
+
+            // Sale / Promo chips
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(Res.string.section_promo),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PromoDeal.entries.forEach { promo ->
+                        FilterChip(
+                            selected = state.promoDeal == promo,
+                            onClick = { onPromoChange(promo) },
+                            label = { Text(promo.label) },
+                            modifier = Modifier.testTag("editor_promo_${promo.name.lowercase()}")
+                        )
+                    }
+                }
+                if (state.promoDeal != PromoDeal.NONE) {
+                    val baseCount = state.countInput.toIntOrNull()
+                    val basePrice = state.priceInput.toDoubleOrNull()
+                    if (baseCount != null && baseCount >= 1 && basePrice != null && basePrice > 0.0) {
+                        val effCount = state.promoDeal.effectiveCount(baseCount)
+                        val effPrice = state.promoDeal.effectivePrice(basePrice)
+                        Text(
+                            text = "${state.promoDeal.label} → $effCount containers for ${DealCalculator.formatMoney(effPrice, currency)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                }
             }
 
             // Pack Count + Volume Each row

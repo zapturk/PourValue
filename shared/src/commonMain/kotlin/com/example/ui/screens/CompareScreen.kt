@@ -28,12 +28,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -66,6 +69,8 @@ import pourvalue.shared.generated.resources.cd_hero_illustration
 import pourvalue.shared.generated.resources.compare_action_delete
 import pourvalue.shared.generated.resources.compare_action_duplicate
 import pourvalue.shared.generated.resources.compare_action_edit
+import pourvalue.shared.generated.resources.compare_action_remove_favorite
+import pourvalue.shared.generated.resources.compare_action_save_favorite
 import pourvalue.shared.generated.resources.compare_add_another_hint
 import pourvalue.shared.generated.resources.compare_add_first_deal
 import pourvalue.shared.generated.resources.compare_clear_all
@@ -73,6 +78,7 @@ import pourvalue.shared.generated.resources.compare_empty_body
 import pourvalue.shared.generated.resources.compare_empty_title
 import pourvalue.shared.generated.resources.compare_quick_start
 import pourvalue.shared.generated.resources.compare_ranked_header
+import pourvalue.shared.generated.resources.compare_saved_header
 import pourvalue.shared.generated.resources.compare_subtitle
 import pourvalue.shared.generated.resources.compare_tied_badge
 import pourvalue.shared.generated.resources.compare_title
@@ -85,12 +91,15 @@ import pourvalue.shared.generated.resources.metric_per_pure_unit
 import pourvalue.shared.generated.resources.metric_per_std_drink
 import pourvalue.shared.generated.resources.img_hero_banner_1797797310767
 import com.example.domain.DealCalculator
+import com.example.model.BeverageCategory
 import com.example.model.CommonPresets
 import com.example.model.ComparisonSummary
 import com.example.model.CurrencyOption
 import com.example.model.DisplayMetric
 import com.example.model.DrinkDeal
+import com.example.model.MeasurementSystem
 import com.example.model.RankedDeal
+import com.example.model.StandardDrinkStandard
 import com.example.model.VolumePreset
 import com.example.model.VolumeUnit
 import com.example.ui.components.ComparisonChartCard
@@ -109,7 +118,10 @@ fun CompareScreen(
     onDuplicateDeal: (DrinkDeal) -> Unit,
     onDeleteDeal: (String) -> Unit,
     onClearAll: () -> Unit,
-    onCycleUnit: () -> Unit,
+    onToggleSaveFavorite: (DrinkDeal) -> Unit,
+    onAddSavedDeal: (DrinkDeal) -> Unit,
+    onDeleteSavedDeal: (String) -> Unit,
+    onToggleMeasurementSystem: () -> Unit,
     onSelectMetric: (DisplayMetric) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -124,14 +136,20 @@ fun CompareScreen(
         // Editorial top header bar
         CompareTopHeader(
             hasDeals = summary.rankedDeals.isNotEmpty(),
-            activeUnit = prefs.defaultVolumeUnit,
-            onCycleUnit = onCycleUnit,
+            measurementSystem = prefs.measurementSystem,
+            onToggleMeasurementSystem = onToggleMeasurementSystem,
             onClearAll = onClearAll
         )
 
         if (summary.rankedDeals.isEmpty()) {
             EmptyCompareState(
+                measurementSystem = prefs.measurementSystem,
+                savedDeals = uiState.savedDeals,
+                currency = prefs.currency,
+                standard = prefs.standardDrinkStandard,
                 onAddDeal = onAddDeal,
+                onAddSavedDeal = onAddSavedDeal,
+                onDeleteSavedDeal = onDeleteSavedDeal,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
@@ -178,6 +196,17 @@ fun CompareScreen(
                             contentPadding = PaddingValues(bottom = 96.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            if (uiState.savedDeals.isNotEmpty()) {
+                                item(key = "saved_baselines_expanded") {
+                                    SavedBaselinesSection(
+                                        savedDeals = uiState.savedDeals,
+                                        currency = prefs.currency,
+                                        standard = prefs.standardDrinkStandard,
+                                        onAddSavedDeal = onAddSavedDeal,
+                                        onDeleteSavedDeal = onDeleteSavedDeal
+                                    )
+                                }
+                            }
                             item {
                                 Text(
                                     text = "${stringResource(Res.string.compare_ranked_header)} (${summary.rankedDeals.size})",
@@ -191,6 +220,7 @@ fun CompareScreen(
                             ) { ranked ->
                                 RankedDealCard(
                                     ranked = ranked,
+                                    isSaved = uiState.isDealSaved(ranked.analysis.deal),
                                     bestDealLabel = summary.bestDeal
                                         ?.takeIf { !summary.isTopTied }
                                         ?.analysis
@@ -199,6 +229,7 @@ fun CompareScreen(
                                     currency = prefs.currency,
                                     preferredUnit = prefs.defaultVolumeUnit,
                                     displayMetric = prefs.displayMetric,
+                                    onToggleSave = { onToggleSaveFavorite(ranked.analysis.deal) },
                                     onEdit = { onEditDeal(ranked.analysis.deal) },
                                     onDuplicate = { onDuplicateDeal(ranked.analysis.deal) },
                                     onDelete = { onDeleteDeal(ranked.analysis.deal.id) }
@@ -251,6 +282,18 @@ fun CompareScreen(
                                 }
                             }
 
+                            if (uiState.savedDeals.isNotEmpty()) {
+                                item(key = "saved_baselines") {
+                                    SavedBaselinesSection(
+                                        savedDeals = uiState.savedDeals,
+                                        currency = prefs.currency,
+                                        standard = prefs.standardDrinkStandard,
+                                        onAddSavedDeal = onAddSavedDeal,
+                                        onDeleteSavedDeal = onDeleteSavedDeal
+                                    )
+                                }
+                            }
+
                             item(key = "ranked_header") {
                                 Row(
                                     modifier = Modifier
@@ -278,6 +321,7 @@ fun CompareScreen(
                             ) { ranked ->
                                 RankedDealCard(
                                     ranked = ranked,
+                                    isSaved = uiState.isDealSaved(ranked.analysis.deal),
                                     bestDealLabel = summary.bestDeal
                                         ?.takeIf { !summary.isTopTied }
                                         ?.analysis
@@ -286,6 +330,7 @@ fun CompareScreen(
                                     currency = prefs.currency,
                                     preferredUnit = prefs.defaultVolumeUnit,
                                     displayMetric = prefs.displayMetric,
+                                    onToggleSave = { onToggleSaveFavorite(ranked.analysis.deal) },
                                     onEdit = { onEditDeal(ranked.analysis.deal) },
                                     onDuplicate = { onDuplicateDeal(ranked.analysis.deal) },
                                     onDelete = { onDeleteDeal(ranked.analysis.deal.id) }
@@ -302,8 +347,8 @@ fun CompareScreen(
 @Composable
 private fun CompareTopHeader(
     hasDeals: Boolean,
-    activeUnit: VolumeUnit,
-    onCycleUnit: () -> Unit,
+    measurementSystem: MeasurementSystem,
+    onToggleMeasurementSystem: () -> Unit,
     onClearAll: () -> Unit
 ) {
     Row(
@@ -331,7 +376,7 @@ private fun CompareTopHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                onClick = onCycleUnit,
+                onClick = onToggleMeasurementSystem,
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -342,7 +387,7 @@ private fun CompareTopHeader(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = activeUnit.shortLabel,
+                        text = measurementSystem.shortLabel,
                         style = MonoDetailStyle,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -366,8 +411,102 @@ private fun CompareTopHeader(
 }
 
 @Composable
+private fun SavedBaselinesSection(
+    savedDeals: List<DrinkDeal>,
+    currency: CurrencyOption,
+    standard: StandardDrinkStandard,
+    onAddSavedDeal: (DrinkDeal) -> Unit,
+    onDeleteSavedDeal: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Star,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = stringResource(Res.string.compare_saved_header),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            savedDeals.forEach { saved ->
+                val analysis = DealCalculator.analyze(saved, standard)
+                val costText = analysis?.let {
+                    DealCalculator.formatMoney(it.pricePerStandardDrink, currency) + "/drink"
+                }
+                Surface(
+                    onClick = { onAddSavedDeal(saved) },
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.testTag("saved_deal_chip_${saved.id}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Column {
+                            Text(
+                                text = DealCalculator.formatDisplayTitle(saved),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (costText != null) {
+                                Text(
+                                    text = costText,
+                                    style = MonoDetailStyle,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { onDeleteSavedDeal(saved.id) },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = stringResource(Res.string.compare_action_remove_favorite),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun EmptyCompareState(
+    measurementSystem: MeasurementSystem,
+    savedDeals: List<DrinkDeal>,
+    currency: CurrencyOption,
+    standard: StandardDrinkStandard,
     onAddDeal: (VolumePreset?) -> Unit,
+    onAddSavedDeal: (DrinkDeal) -> Unit,
+    onDeleteSavedDeal: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -459,6 +598,16 @@ private fun EmptyCompareState(
                 }
             }
 
+            if (savedDeals.isNotEmpty()) {
+                SavedBaselinesSection(
+                    savedDeals = savedDeals,
+                    currency = currency,
+                    standard = standard,
+                    onAddSavedDeal = onAddSavedDeal,
+                    onDeleteSavedDeal = onDeleteSavedDeal
+                )
+            }
+
             // Quick-start container templates (pre-fills only container size, zero fake prices!)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -467,12 +616,21 @@ private fun EmptyCompareState(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                val quickTemplates = listOf(
-                    CommonPresets.containerVolumes[0], // 12 fl oz
-                    CommonPresets.containerVolumes[1], // 16 fl oz
-                    CommonPresets.containerVolumes[5], // 750 mL
-                    CommonPresets.containerVolumes[6]  // 1.75 L
-                )
+                val quickTemplates = if (measurementSystem == MeasurementSystem.METRIC) {
+                    listOf(
+                        VolumePreset("330 mL", 330.0, VolumeUnit.ML, BeverageCategory.BEER),
+                        VolumePreset("500 mL", 500.0, VolumeUnit.ML, BeverageCategory.BEER),
+                        VolumePreset("750 mL", 750.0, VolumeUnit.ML, BeverageCategory.WINE),
+                        VolumePreset("1 L", 1.0, VolumeUnit.L, BeverageCategory.SPIRITS)
+                    )
+                } else {
+                    listOf(
+                        CommonPresets.containerVolumes[0], // 12 fl oz
+                        CommonPresets.containerVolumes[1], // 16 fl oz
+                        CommonPresets.containerVolumes[5], // 750 mL
+                        CommonPresets.containerVolumes[6]  // 1.75 L
+                    )
+                }
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     quickTemplates.chunked(2).forEach { pair ->
@@ -743,10 +901,12 @@ private fun MetricSelectorRow(
 @Composable
 private fun RankedDealCard(
     ranked: RankedDeal,
+    isSaved: Boolean,
     bestDealLabel: String?,
     currency: CurrencyOption,
     preferredUnit: VolumeUnit,
     displayMetric: DisplayMetric,
+    onToggleSave: () -> Unit,
     onEdit: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit
@@ -914,6 +1074,24 @@ private fun RankedDealCard(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onToggleSave,
+                        modifier = Modifier.testTag("save_favorite_deal_${deal.id}")
+                    ) {
+                        Icon(
+                            imageVector = if (isSaved) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                            contentDescription = stringResource(
+                                if (isSaved) Res.string.compare_action_remove_favorite
+                                else Res.string.compare_action_save_favorite
+                            ),
+                            tint = if (isSaved) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     IconButton(
                         onClick = onDuplicate,
                         modifier = Modifier.testTag("duplicate_deal_${deal.id}")

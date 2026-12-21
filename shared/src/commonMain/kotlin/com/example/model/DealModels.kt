@@ -15,6 +15,53 @@ enum class VolumeUnit(
     }
 }
 
+enum class MeasurementSystem(
+    val shortLabel: String,
+    val displayName: String,
+    val defaultDisplayUnit: VolumeUnit
+) {
+    US("US", "US (fl oz)", VolumeUnit.FL_OZ),
+    METRIC("Metric", "Metric (mL / L)", VolumeUnit.ML);
+
+    companion object {
+        fun fromNameOrLegacy(systemName: String?, legacyUnitName: String? = null): MeasurementSystem {
+            entries.firstOrNull { it.name == systemName }?.let { return it }
+            return when (legacyUnitName) {
+                VolumeUnit.ML.name, VolumeUnit.L.name -> METRIC
+                else -> US
+            }
+        }
+    }
+}
+
+enum class StrengthUnit(val label: String) {
+    ABV("ABV %"),
+    PROOF("Proof")
+}
+
+enum class PromoDeal(val label: String) {
+    NONE("None"),
+    PERCENT_10("10% off"),
+    PERCENT_15("15% off"),
+    PERCENT_20("20% off"),
+    BOGO_50("BOGO 50%"),
+    BOGO_FREE("BOGO Free");
+
+    fun effectiveCount(baseCount: Int): Int = when (this) {
+        BOGO_50, BOGO_FREE -> baseCount * 2
+        NONE, PERCENT_10, PERCENT_15, PERCENT_20 -> baseCount
+    }
+
+    fun effectivePrice(basePrice: Double): Double = when (this) {
+        NONE -> basePrice
+        PERCENT_10 -> basePrice * 0.90
+        PERCENT_15 -> basePrice * 0.85
+        PERCENT_20 -> basePrice * 0.80
+        BOGO_50 -> basePrice * 1.50
+        BOGO_FREE -> basePrice
+    }
+}
+
 enum class StandardDrinkStandard(
     val shortLabel: String,
     val fullLabel: String,
@@ -122,6 +169,7 @@ data class CategoryDefaults(
     val defaultPackCount: Int,
     val defaultVolume: Double,
     val typicalAbvPlaceholder: String,
+    val typicalProofPlaceholder: String,
     val packCounts: List<Int>,
     val commonSizesByUnit: Map<VolumeUnit, List<VolumePreset>>
 ) {
@@ -151,6 +199,7 @@ object CommonPresets {
             defaultPackCount = 6,
             defaultVolume = 12.0,
             typicalAbvPlaceholder = "e.g. 5.0",
+            typicalProofPlaceholder = "e.g. 10",
             packCounts = listOf(1, 4, 6, 12, 15, 18, 24, 30),
             commonSizesByUnit = mapOf(
                 VolumeUnit.FL_OZ to listOf(
@@ -185,6 +234,7 @@ object CommonPresets {
             defaultPackCount = 12,
             defaultVolume = 12.0,
             typicalAbvPlaceholder = "e.g. 5.0",
+            typicalProofPlaceholder = "e.g. 10",
             packCounts = listOf(1, 4, 6, 8, 12, 24),
             commonSizesByUnit = mapOf(
                 VolumeUnit.FL_OZ to listOf(
@@ -215,6 +265,7 @@ object CommonPresets {
             defaultPackCount = 1,
             defaultVolume = 750.0,
             typicalAbvPlaceholder = "e.g. 12.0",
+            typicalProofPlaceholder = "e.g. 24",
             packCounts = listOf(1, 2, 3, 4, 6, 12),
             commonSizesByUnit = mapOf(
                 VolumeUnit.ML to listOf(
@@ -247,6 +298,7 @@ object CommonPresets {
             defaultPackCount = 1,
             defaultVolume = 750.0,
             typicalAbvPlaceholder = "e.g. 40.0",
+            typicalProofPlaceholder = "e.g. 80",
             packCounts = listOf(1, 2, 4, 6, 10, 12),
             commonSizesByUnit = mapOf(
                 VolumeUnit.ML to listOf(
@@ -278,6 +330,7 @@ object CommonPresets {
             defaultPackCount = 1,
             defaultVolume = 12.0,
             typicalAbvPlaceholder = "e.g. 8.0",
+            typicalProofPlaceholder = "e.g. 16",
             packCounts = listOf(1, 4, 6, 8, 12, 24),
             commonSizesByUnit = mapOf(
                 VolumeUnit.FL_OZ to listOf(
@@ -308,8 +361,20 @@ object CommonPresets {
         )
     )
 
-    fun defaultsFor(category: BeverageCategory): CategoryDefaults =
-        categoryDefaults.getValue(category)
+    fun defaultsFor(
+        category: BeverageCategory,
+        system: MeasurementSystem = MeasurementSystem.US
+    ): CategoryDefaults {
+        val base = categoryDefaults.getValue(category)
+        if (system == MeasurementSystem.US) return base
+        return when (category) {
+            BeverageCategory.BEER -> base.copy(defaultUnit = VolumeUnit.ML, defaultVolume = 330.0)
+            BeverageCategory.SELTZER -> base.copy(defaultUnit = VolumeUnit.ML, defaultVolume = 355.0)
+            BeverageCategory.WINE -> base.copy(defaultUnit = VolumeUnit.ML, defaultVolume = 750.0)
+            BeverageCategory.SPIRITS -> base.copy(defaultUnit = VolumeUnit.ML, defaultVolume = 750.0)
+            BeverageCategory.OTHER -> base.copy(defaultUnit = VolumeUnit.ML, defaultVolume = 330.0)
+        }
+    }
 
     fun commonSizesFor(category: BeverageCategory, unit: VolumeUnit): List<VolumePreset> =
         defaultsFor(category).commonSizesFor(unit)

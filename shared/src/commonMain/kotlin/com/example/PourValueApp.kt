@@ -57,9 +57,12 @@ import org.jetbrains.compose.resources.stringResource
 import pourvalue.shared.generated.resources.Res
 import pourvalue.shared.generated.resources.compare_add_deal
 import pourvalue.shared.generated.resources.compare_snackbar_added
+import pourvalue.shared.generated.resources.compare_snackbar_added_saved
 import pourvalue.shared.generated.resources.compare_snackbar_cleared
 import pourvalue.shared.generated.resources.compare_snackbar_deleted
+import pourvalue.shared.generated.resources.compare_snackbar_saved
 import pourvalue.shared.generated.resources.compare_snackbar_undo
+import pourvalue.shared.generated.resources.compare_snackbar_unsaved
 import pourvalue.shared.generated.resources.nav_calculator
 import pourvalue.shared.generated.resources.nav_compare
 import pourvalue.shared.generated.resources.nav_settings
@@ -220,7 +223,31 @@ fun PourValueApp(viewModel: PourValueViewModel) {
                                 }
                             }
                         },
-                        onCycleUnit = { viewModel.cycleDefaultVolumeUnit() },
+                        onToggleSaveFavorite = { deal ->
+                            val saved = viewModel.toggleSaveFavoriteDeal(deal)
+                            scope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(
+                                    message = getString(
+                                        if (saved) Res.string.compare_snackbar_saved
+                                        else Res.string.compare_snackbar_unsaved
+                                    ),
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
+                        },
+                        onAddSavedDeal = { savedDeal ->
+                            viewModel.addSavedDealToCompare(savedDeal)
+                            scope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(
+                                    message = getString(Res.string.compare_snackbar_added_saved),
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
+                        },
+                        onDeleteSavedDeal = viewModel::deleteSavedDeal,
+                        onToggleMeasurementSystem = { viewModel.toggleMeasurementSystem() },
                         onSelectMetric = { metric -> viewModel.setDisplayMetric(metric) },
                         modifier = Modifier.weight(1f)
                     )
@@ -229,10 +256,12 @@ fun PourValueApp(viewModel: PourValueViewModel) {
                         uiState = uiState,
                         onNameChange = viewModel::updateQuickName,
                         onAbvChange = viewModel::updateQuickAbv,
+                        onStrengthUnitChange = viewModel::updateQuickStrengthUnit,
                         onCountChange = viewModel::updateQuickCount,
                         onVolumeChange = viewModel::updateQuickVolume,
                         onUnitChange = viewModel::updateQuickVolumeUnit,
                         onPriceChange = viewModel::updateQuickPrice,
+                        onPromoChange = viewModel::updateQuickPromo,
                         onCategoryChange = viewModel::updateQuickCategory,
                         onApplyPreset = viewModel::applyQuickVolumePreset,
                         onAddToCompare = {
@@ -253,7 +282,7 @@ fun PourValueApp(viewModel: PourValueViewModel) {
 
                     AppDestination.SETTINGS -> SettingsScreen(
                         preferences = uiState.preferences,
-                        onSelectUnit = viewModel::setDefaultVolumeUnit,
+                        onSelectMeasurementSystem = viewModel::setMeasurementSystem,
                         onSelectCurrency = viewModel::setCurrency,
                         onSelectStandardDrink = viewModel::setStandardDrinkStandard,
                         modifier = Modifier.weight(1f)
@@ -271,10 +300,12 @@ fun PourValueApp(viewModel: PourValueViewModel) {
             onDismiss = viewModel::closeDealSheet,
             onNameChange = viewModel::updateEditorName,
             onAbvChange = viewModel::updateEditorAbv,
+            onStrengthUnitChange = viewModel::updateEditorStrengthUnit,
             onCountChange = viewModel::updateEditorCount,
             onVolumeChange = viewModel::updateEditorVolume,
             onUnitChange = viewModel::updateEditorVolumeUnit,
             onPriceChange = viewModel::updateEditorPrice,
+            onPromoChange = viewModel::updateEditorPromo,
             onCategoryChange = viewModel::updateEditorCategory,
             onApplyVolumePreset = viewModel::applyEditorVolumePreset,
             onSave = { viewModel.saveEditorDeal() }
