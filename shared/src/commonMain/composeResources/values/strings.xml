@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">PourValue</string>
+
+    <!-- Navigation -->
+    <string name="nav_compare">Compare</string>
+    <string name="nav_calculator">Quick Calc</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Compare Screen -->
+    <string name="compare_title">PourValue</string>
+    <string name="compare_subtitle">ABV Value Ledger</string>
+    <string name="compare_add_deal">Add Deal</string>
+    <string name="compare_add_first_deal">Add First Deal</string>
+    <string name="compare_clear_all">Clear all deals</string>
+    <string name="compare_empty_title">Find the true alcohol value</string>
+    <string name="compare_empty_body">Enter ABV, pack count, container volume, and total price to rank packs by cost per standard drink and pure alcohol.</string>
+    <string name="compare_quick_start">Quick-start container size</string>
+    <string name="compare_winner_badge">BEST DEAL</string>
+    <string name="compare_tied_badge">TIED #1</string>
+    <string name="compare_add_another_hint">Add one more option to compare side-by-side and reveal savings.</string>
+    <string name="compare_ranked_header">Ranked Options</string>
+    <string name="compare_breakdown_title">Value Comparison</string>
+    <string name="compare_action_duplicate">Duplicate deal</string>
+    <string name="compare_action_edit">Edit deal</string>
+    <string name="compare_action_delete">Delete deal</string>
+    <string name="compare_snackbar_deleted">Deal removed</string>
+    <string name="compare_snackbar_cleared">All deals cleared</string>
+    <string name="compare_snackbar_added">Added to comparison</string>
+    <string name="compare_snackbar_undo">Undo</string>
+
+    <!-- Metrics -->
+    <string name="metric_per_std_drink">Per Std Drink</string>
+    <string name="metric_per_pure_unit">Per Pure Alc</string>
+    <string name="metric_efficiency">Pure Alc / Price</string>
+    <string name="label_std_drinks">Std Drinks</string>
+    <string name="label_pure_alcohol">Pure Alcohol</string>
+    <string name="label_total_volume">Total Volume</string>
+    <string name="label_per_can">Per Container</string>
+    <string name="label_cost_per_std_drink">Cost / Std Drink</string>
+
+    <!-- Editor Sheet & Calculator -->
+    <string name="editor_title_add">Add Alcohol Deal</string>
+    <string name="editor_title_edit">Edit Deal</string>
+    <string name="editor_close">Close editor</string>
+    <string name="field_deal_name">Label (optional)</string>
+    <string name="field_deal_name_placeholder">e.g. Craft IPA 12-Pack</string>
+    <string name="field_category">Drink Type</string>
+    <string name="field_abv">ABV (%)</string>
+    <string name="field_pack_count">Cans / Bottles</string>
+    <string name="field_volume_each">Volume Each</string>
+    <string name="field_total_price">Total Price</string>
+    <string name="field_unit">Unit</string>
+    <string name="section_quick_count">Pack size</string>
+    <string name="section_quick_volume">Common sizes</string>
+    <string name="action_save_deal">Save Deal</string>
+    <string name="action_update_deal">Update Deal</string>
+    <string name="action_add_to_compare">Add to Compare</string>
+    <string name="action_reset_fields">Reset</string>
+    <string name="error_invalid_abv">Enter ABV between 0.1 and 100%</string>
+    <string name="error_invalid_count">Enter at least 1 container</string>
+    <string name="error_invalid_volume">Enter volume greater than 0</string>
+    <string name="error_invalid_price">Enter price greater than 0</string>
+
+    <!-- Quick Calc -->
+    <string name="calc_title">Quick Calculator</string>
+    <string name="calc_subtitle">Instant breakdown as you type</string>
+    <string name="calc_empty_result">Enter ABV, pack count, volume, and price below to see live value math.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Preferences &amp; Math</string>
+    <string name="settings_default_unit">Default Volume Unit</string>
+    <string name="settings_currency">Currency Symbol</string>
+    <string name="settings_std_drink">Standard Drink Definition</string>
+    <string name="settings_formula_title">How PourValue Calculates Deals</string>
+    <string name="settings_formula_body">Total Volume = Count × Container Volume\nPure Alcohol = Total Volume × (ABV ÷ 100)\nStandard Drinks = Pure Alcohol (mL) ÷ Standard Unit (mL)\nCost per Std Drink = Total Price ÷ Standard Drinks\n\nDeals are always ranked by lowest cost per unit of pure alcohol, regardless of container size or packaging.</string>
+    <string name="settings_responsible_note">For price comparison and informational math only. Please enjoy responsibly.</string>
+
+    <!-- Accessibility -->
+    <string name="cd_hero_illustration">Illustration of craft bottles and cans ranked by volume and ABV</string>
+    <string name="cd_best_deal_trophy">Best deal indicator</string>
+    <string name="cd_unit_toggle">Switch default volume unit</string>
+</resources>

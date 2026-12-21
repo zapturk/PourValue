@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "PourValue"
 
 include(":app")
+include(":shared")

@@ -20,3 +20,6 @@ debug.keystore
 *.jks
 my-upload-key.password
 .android-preview/
+iosApp/iosApp.xcodeproj/xcuserdata/
+iosApp/iosApp.xcodeproj/project.xcworkspace/xcuserdata/
+iosApp/DerivedData/
