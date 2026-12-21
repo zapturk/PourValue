@@ -194,4 +194,12 @@ object DealCalculator {
             VolumeUnit.L -> "${formatFixed(analysis.totalVolumeMl / 1000.0, 2)} L"
         }
     }
+
+    fun formatStandardUnitIn(standard: StandardDrinkStandard, unit: VolumeUnit): String {
+        return when (unit) {
+            VolumeUnit.FL_OZ -> "${formatFixed(standard.pureEthanolMl / VolumeUnit.FL_OZ.toMlFactor, 2)} fl oz"
+            VolumeUnit.ML -> "${formatFixed(standard.pureEthanolMl, 1)} mL"
+            VolumeUnit.L -> "${formatFixed(standard.pureEthanolMl / 1000.0, 4)} L"
+        }
+    }
 }
