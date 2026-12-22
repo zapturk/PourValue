@@ -40,8 +40,8 @@ jobs:
       - name: Build iOS app for Simulator
         run: |
           xcodebuild \
-            -project iosApp/iosApp.xcodeproj \
-            -scheme iosApp \
+            -project iosApp/PourValue.xcodeproj \
+            -scheme PourValue \
             -configuration Debug \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \

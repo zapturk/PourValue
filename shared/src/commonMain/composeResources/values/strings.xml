@@ -86,6 +86,7 @@
     <string name="settings_formula_title">How PourValue Calculates Deals</string>
     <string name="settings_formula_body">Total Volume = Count × Container Volume\nPure Alcohol = Total Volume × (ABV ÷ 100)\nStandard Drinks = Pure Alcohol (mL) ÷ Standard Unit (mL)\nCost per Std Drink = Total Price ÷ Standard Drinks\n\nDeals are always ranked by lowest cost per unit of pure alcohol, regardless of container size or packaging.</string>
     <string name="settings_responsible_note">For price comparison and informational math only. Please enjoy responsibly.</string>
+    <string name="splash_responsible_note">Please drink responsibly.</string>
 
     <!-- Accessibility -->
     <string name="cd_hero_illustration">Illustration of craft bottles and cans ranked by volume and ABV</string>

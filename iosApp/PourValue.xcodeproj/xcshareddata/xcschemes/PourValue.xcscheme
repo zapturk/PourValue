@@ -16,8 +16,8 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "D10000010000000000000001"
                BuildableName = "PourValue.app"
-               BlueprintName = "iosApp"
-               ReferencedContainer = "container:iosApp.xcodeproj">
+               BlueprintName = "PourValue"
+               ReferencedContainer = "container:PourValue.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -45,8 +45,8 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "D10000010000000000000001"
             BuildableName = "PourValue.app"
-            BlueprintName = "iosApp"
-            ReferencedContainer = "container:iosApp.xcodeproj">
+            BlueprintName = "PourValue"
+            ReferencedContainer = "container:PourValue.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>

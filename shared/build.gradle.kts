@@ -1,3 +1,4 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -34,6 +35,12 @@ kotlin {
     }
   }
 
+  jvm("desktop") {
+    compilerOptions {
+      jvmTarget.set(JvmTarget.JVM_11)
+    }
+  }
+
   sourceSets {
     commonMain.dependencies {
       implementation(libs.jetbrains.compose.runtime)
@@ -54,6 +61,13 @@ kotlin {
       implementation(libs.kotlinx.coroutines.android)
     }
 
+    val desktopMain by getting {
+      dependencies {
+        implementation(compose.desktop.currentOs)
+        implementation(libs.kotlinx.coroutines.swing)
+      }
+    }
+
     commonTest.dependencies {
       implementation(kotlin("test"))
       implementation(libs.kotlinx.coroutines.test)
@@ -64,4 +78,20 @@ kotlin {
 compose.resources {
   publicResClass = true
   packageOfResClass = "pourvalue.shared.generated.resources"
+}
+
+compose.desktop {
+  application {
+    mainClass = "com.example.MainKt"
+
+    nativeDistributions {
+      targetFormats(TargetFormat.Dmg)
+      packageName = "PourValue"
+      packageVersion = "1.0.0"
+
+      macOS {
+        iconFile.set(project.file("src/desktopMain/resources/icon.icns"))
+      }
+    }
+  }
 }

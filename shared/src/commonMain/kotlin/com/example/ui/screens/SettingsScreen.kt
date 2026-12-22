@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -98,16 +100,24 @@ fun SettingsScreen(
             }
 
             // Currency Symbol
+            @OptIn(ExperimentalLayoutApi::class)
             SettingsCard(title = stringResource(Res.string.settings_currency)) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     CurrencyOption.entries.forEach { option ->
                         FilterChip(
                             selected = preferences.currency == option,
                             onClick = { onSelectCurrency(option) },
-                            label = { Text("${option.symbol} ${option.code}") },
+                            label = {
+                                Text(
+                                    text = "${option.symbol} ${option.code}",
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            },
                             modifier = Modifier.testTag("settings_currency_${option.code.lowercase()}")
                         )
                     }
